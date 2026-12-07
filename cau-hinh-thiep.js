@@ -2,7 +2,7 @@
 window.WEDDING_CONFIG = {
   "nameFont": "great-vibes",
   "nameSize": "100",
-  "headingFont": "great-vibes",
+  "headingFont": "noto-serif",
   "headingSize": "115",
   "bodyFont": "noto-serif",
   "bodySize": "120",
