@@ -2,7 +2,7 @@
 
 Bản HTML/CSS/JavaScript có sẵn nhạc “Ngày về anh cưới em”, hoa sen đung đưa, nước chảy, mây trôi và hiệu ứng ảnh/thời gian. Có phần tự chỉnh thông tin, ảnh, phông và cỡ chữ. Không cần cài Node.js hoặc chạy lệnh build.
 
-**Gói này chưa có ảnh cưới riêng và thông tin ngày cưới của hai bạn. Bạn tự điền theo phần 2. Xác nhận tham dự/lời chúc chỉ hoạt động sau khi bật Google Sheets theo phần 4; khi chưa bật, thiệp hiển thị thông báo rõ ràng và không báo gửi thành công giả.**
+**Gói đã điền thông tin Thiện – Thu: lễ hai nhà ngày 28/12/2026, bữa cơm thân mật 16:00 ngày 27/12/2026. Chưa có ảnh cưới riêng. Bạn có thể chỉnh tiếp theo phần 2. Xác nhận tham dự/lời chúc chỉ hoạt động sau khi bật Google Sheets theo phần 4; khi chưa bật, thiệp hiển thị thông báo rõ ràng và không báo gửi thành công giả.**
 
 ## 1. Đưa thiệp lên GitHub bằng trình duyệt
 
@@ -27,6 +27,8 @@ Từ lần sau, mỗi lần bạn lưu thay đổi lên nhánh/thư mục xuất
 6. Chờ Pages cập nhật. Khách mở link chính sẽ thấy cùng một bản thiệp mới. Nếu máy bạn còn hiện bản cũ, nhấn **Ctrl + F5**.
 
 Bạn cũng có thể mở `cau-hinh-thiep.js` ngay trên GitHub, bấm biểu tượng bút chì và sửa các giá trị nằm trong dấu ngoặc kép; đã có chú thích tiếng Việt cho từng mục.
+
+**Đổi ngôn ngữ cho khách:** nút **中文 / Tiếng Việt** ở góc trên bên trái chuyển giao diện thiệp sang tiếng Trung hoặc về tiếng Việt. Lựa chọn được ghi nhớ trên trình duyệt của khách; trình duyệt dùng tiếng Trung sẽ tự mở bản tiếng Trung. Phần **Cá nhân hóa thiệp** vẫn là tiếng Việt. Link có thêm `?lang=zh` mở thẳng bản tiếng Trung.
 
 **Hai loại đường dẫn:**
 
@@ -83,3 +85,7 @@ Bạn có thể dùng tên miền `nguyenthienit.site` sau khi link GitHub Pages
 - [Tạo website GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 - [Triển khai Google Apps Script Web app](https://developers.google.com/apps-script/guides/web)
 - [Google Content Service và JSONP chỉ đọc](https://developers.google.com/apps-script/guides/content)
+
+## Bản thiệp Thiện – Thu
+
+Thông tin gia đình, lễ và bữa cơm đã được điền. Xem THONG-TIN-IN-THIEP.txt để đối chiếu và xem số lượng in. Lịch bữa cơm không tự dùng địa điểm hôn lễ; bạn có thể bổ sung địa điểm bữa cơm riêng ở phần chỉnh sửa. Link khách tiếng Việt dùng ?view=invite&lang=vi; tiếng Trung dùng ?view=invite&lang=zh.

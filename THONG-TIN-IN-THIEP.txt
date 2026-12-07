@@ -1,0 +1,28 @@
+THÔNG TIN THIỆP CƯỚI — NGUYỄN HỮU THIỆN & NGUYỄN THỊ THU
+
+LỄ THÀNH HÔN — NHÀ TRAI
+13:00, ngày 28/12/2026 (20 tháng 11 năm Bính Ngọ).
+Tại: Sân nhà thờ Giáo xứ Nhã Lộng, xã Phú Bình, tỉnh Thái Nguyên.
+Chú rể: Nguyễn Hữu Thiện.
+Bố: Nguyễn Hữu Thắng. Mẹ: Nguyễn Thị Huyền.
+Địa chỉ gia đình: xóm Hợp Thành 1, xã Phú Bình, tỉnh Thái Nguyên.
+Bữa cơm thân mật: 16:00 ngày 27/12/2026 (19 tháng 11 năm Bính Ngọ).
+Số lượng in nhà trai: 240 thiệp.
+
+LỄ VU QUY — NHÀ GÁI
+10:00, ngày 28/12/2026 (20 tháng 11 năm Bính Ngọ).
+Tại: Số nhà 65, TDP Đông Sơn, phường Bắc Giang, thành phố Bắc Ninh.
+Cô dâu: Nguyễn Thị Thu.
+Bố: Nguyễn Văn Khu. Mẹ: Ngô Thị Lành.
+Địa chỉ gia đình: Số nhà 65, TDP Đông Sơn, phường Bắc Giang, thành phố Bắc Ninh.
+Bữa cơm thân mật: 16:00 ngày 27/12/2026 (19 tháng 11 năm Bính Ngọ).
+Số lượng in nhà gái: 60 thiệp, gồm 45 thiệp tiếng Việt và 15 thiệp tiếng Trung.
+Tổng số lượng: 300 thiệp.
+
+GHI CHÚ
+- Ngày âm lịch và địa chỉ được chép theo thông tin bạn cung cấp.
+- Địa điểm bữa cơm thân mật chưa được ghi riêng trong nội dung đã gửi; gói thiệp hiển thị thời gian và địa chỉ gia đình, không tự dùng địa chỉ nhà thờ cho bữa cơm. Có thể bổ sung địa điểm bữa cơm trong mục Cá nhân hóa thiệp.
+- Số lượng in là ghi chú chuẩn bị, không hiển thị trong nội dung mời khách trên website.
+- Website có nút chuyển Tiếng Việt / 中文. Sau khi lên GitHub, dùng ?view=invite&lang=vi hoặc ?view=invite&lang=zh ở cuối link chính để mở sẵn ngôn ngữ cho khách.
+- Chưa có ảnh cưới riêng trong gói; bạn có thể thêm tại assets/photos.
+- Google Sheets chỉ nhận phản hồi sau khi triển khai bộ nhận và cấu hình URL trong ket-noi-google.js.

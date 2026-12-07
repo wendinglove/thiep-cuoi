@@ -5,24 +5,25 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f8f2e6">
   <meta name="description" content="Mời bạn bước vào triển lãm tình yêu của chúng mình. Một lời mời riêng, dành cho ngày chung đôi.">
-  <meta property="og:title" content="Ngày chung đôi · Thiệp cưới">
-  <meta property="og:description" content="Trân trọng mời bạn cùng hiện diện trong ngày hạnh phúc của chúng mình.">
-  <title>Ngày chung đôi · Thiệp cưới</title>
+  <meta property="og:title" content="Thiện & Thu · 28.12.2026">
+  <meta property="og:description" content="Thiện & Thu trân trọng kính mời. Bữa cơm thân mật 16:00 ngày 27/12/2026; hôn lễ hai nhà ngày 28/12/2026.">
+  <title>Nguyễn Hữu Thiện & Nguyễn Thị Thu · 28.12.2026</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;700&family=Great+Vibes&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./invitation.css?v=typography-1">
-  <link rel="stylesheet" href="./invitation-refinement.css?v=typography-1">
-  <link rel="stylesheet" href="./invitation-motion.css?v=clouds-rsvp-2">
-  <link rel="stylesheet" href="./invitation-typography.css?v=typography-1">
-  <script defer src="./cau-hinh-thiep.js?v=github-1"></script>
+  <link rel="preload" as="font" type="font/woff" href="./assets/fonts/great-vibes.woff" crossorigin>
+  <link rel="stylesheet" href="./assets/fonts/wedding.css">
+  <link rel="stylesheet" href="./invitation.css?v=vietqr-1">
+  <link rel="stylesheet" href="./invitation-refinement.css?v=caption-1">
+  <link rel="stylesheet" href="./invitation-motion.css?v=cloud-drift-3">
+  <link rel="stylesheet" href="./invitation-typography.css?v=thien-thu-fonts-1">
+  <script defer src="./ngon-ngu.js?v=caption-1"></script>
+  <script defer src="./cau-hinh-thiep.js?v=story-zh-1"></script>
   <script defer src="./ket-noi-google.js?v=github-1"></script>
-  <script defer src="./rsvp-google.js?v=github-1"></script>
-  <script defer src="./invitation.js?v=github-1"></script>
-  <script defer src="./invitation-motion.js?v=clouds-rsvp-2"></script>
+  <script defer src="./rsvp-google.js?v=compat-1"></script>
+  <script defer src="./invitation.js?v=story-zh-1"></script>
+  <script defer src="./invitation-motion.js?v=compat-1"></script>
 </head>
 <body class="is-closed">
+  <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换到中文">中文</button>
   <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
     <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 4.8a5.6 5.6 0 0 0-7.9 0l-.9.9-.9-.9a5.6 5.6 0 0 0-7.9 7.9L12 21l8.8-8.3a5.6 5.6 0 0 0 0-7.9Z" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -44,7 +45,7 @@
       <div class="couple-illustration"><img src="./assets/ao-dai-couple.png" alt="Chú rể áo dài xanh đậm bưng trầu cau, cô dâu áo dài đỏ cầm nón lá" width="683" height="1024"></div>
       <p class="cover-mini-date" data-date-compact>TOGETHER, FOREVER</p>
       <h1 class="cover-names"><span data-groom-short>Chú rể</span><span> & </span><span data-bride-short>Cô dâu</span></h1>
-      <p class="cover-date" data-date-long>NGÀY CHÚNG MÌNH CHUNG ĐÔI</p>
+      <p class="cover-date" data-date-long>28/12/2026</p><p class="cover-party" id="cover-party-note" hidden></p>
       <button class="button button-pink open-button" id="open-invitation"><svg class="icon"><use href="#mail"/></svg><span class="button-copy"><span>Chạm để mở thiệp</span><small lang="en">Open our invitation</small></span><span aria-hidden="true">→</span></button>
       <p class="cover-note">Một lời mời nhỏ, dành riêng cho bạn.</p><p class="cover-note english-line" lang="en">A little invitation, sent with all our love.</p>
     </div>
@@ -94,8 +95,8 @@
     <section class="room ceremony-room" id="ceremonies">
       <header class="room-heading"><p class="eyebrow">ROOM 03 · CEREMONY ROOMS</p><h2>Two Families</h2><p class="script-title">Lễ cưới hai nhà</p></header>
       <p class="room-intro">Một ngày vui, hai gia đình.<br>Chúng mình hân hạnh được đón bạn.<span class="english-line" lang="en">Two families, one celebration, and so much love.</span></p>
-      <article class="ceremony-card" id="groom-ceremony"><div class="ceremony-visual groom-visual"><img src="./assets/lotus-paper.webp" alt="Nền hoa sen trang trí" loading="lazy"><span>THE GROOM'S FAMILY</span><small>HOA SEN · LOTUS</small></div><div class="ceremony-info"><p class="eyebrow">GROOM'S CEREMONY · NHÀ TRAI</p><h3>Lễ Thành Hôn</h3><p class="ceremony-subtitle" lang="en">The groom’s celebration</p><p class="ceremony-date" id="groom-event-date">Ngày giờ sẽ được cập nhật</p><div class="party-note" id="groom-party" hidden></div><div class="venue-block"><svg class="icon"><use href="#pin"/></svg><div><h4 id="groom-venue">Tại nhà trai</h4><p id="groom-address">Địa chỉ sẽ được cập nhật.</p></div></div><div class="family-block" id="groom-family-block" hidden><p class="eyebrow">GIA ĐÌNH NHÀ TRAI</p><p id="groom-parents"></p></div><div class="ceremony-actions"><a class="button button-outline" id="groom-map" aria-disabled="true"><svg class="icon"><use href="#pin"/></svg><span class="button-copy"><span>Chỉ đường</span><small lang="en">Directions</small></span></a><button class="button button-pink" data-calendar="groom" disabled><svg class="icon"><use href="#calendar-icon"/></svg><span class="button-copy"><span>Thêm lịch</span><small lang="en">Add to calendar</small></span></button></div><a class="party-calendar" id="groom-party-calendar" hidden>＋ Thêm lịch tiệc nhà trai</a></div></article>
-      <article class="ceremony-card" id="bride-ceremony"><div class="ceremony-visual bride-visual"><img src="./assets/lotus-paper.webp" alt="Nền hoa sen trang trí" loading="lazy"><span>THE BRIDE'S FAMILY</span><small>HOA SEN · LOTUS</small></div><div class="ceremony-info"><p class="eyebrow">BRIDE'S CEREMONY · NHÀ GÁI</p><h3>Lễ Vu Quy</h3><p class="ceremony-subtitle" lang="en">The bride’s celebration</p><p class="ceremony-date" id="bride-event-date">Ngày giờ sẽ được cập nhật</p><div class="party-note" id="bride-party" hidden></div><div class="venue-block"><svg class="icon"><use href="#pin"/></svg><div><h4 id="bride-venue">Tại nhà gái</h4><p id="bride-address">Địa chỉ sẽ được cập nhật.</p></div></div><div class="family-block" id="bride-family-block" hidden><p class="eyebrow">GIA ĐÌNH NHÀ GÁI</p><p id="bride-parents"></p></div><div class="ceremony-actions"><a class="button button-outline" id="bride-map" aria-disabled="true"><svg class="icon"><use href="#pin"/></svg><span class="button-copy"><span>Chỉ đường</span><small lang="en">Directions</small></span></a><button class="button button-pink" data-calendar="bride" disabled><svg class="icon"><use href="#calendar-icon"/></svg><span class="button-copy"><span>Thêm lịch</span><small lang="en">Add to calendar</small></span></button></div><a class="party-calendar" id="bride-party-calendar" hidden>＋ Thêm lịch tiệc nhà gái</a></div></article>
+      <article class="ceremony-card" id="groom-ceremony"><div class="ceremony-visual groom-visual"><img src="./assets/lotus-paper.webp" alt="Nền hoa sen trang trí" loading="lazy"><span>THE GROOM'S FAMILY</span><small>HOA SEN · LOTUS</small></div><div class="ceremony-info"><p class="eyebrow">GROOM'S CEREMONY · NHÀ TRAI</p><h3>Lễ Thành Hôn</h3><p class="ceremony-subtitle" lang="en">The groom’s celebration</p><p class="ceremony-date" id="groom-event-date">Ngày giờ sẽ được cập nhật</p><div class="party-note" id="groom-party" hidden></div><div class="venue-block"><svg class="icon"><use href="#pin"/></svg><div><h4 id="groom-venue">Tại nhà trai</h4><p id="groom-address">Địa chỉ sẽ được cập nhật.</p></div></div><div class="family-block" id="groom-family-block" hidden><p class="eyebrow">GIA ĐÌNH NHÀ TRAI</p><p id="groom-parents"></p></div><div class="ceremony-actions"><a class="button button-outline" id="groom-map" target="_blank" rel="noopener noreferrer" aria-disabled="true"><svg class="icon"><use href="#pin"/></svg><span class="button-copy"><span>Chỉ đường</span><small lang="en">Directions</small></span></a></div></div></article>
+      <article class="ceremony-card" id="bride-ceremony"><div class="ceremony-visual bride-visual"><img src="./assets/lotus-paper.webp" alt="Nền hoa sen trang trí" loading="lazy"><span>THE BRIDE'S FAMILY</span><small>HOA SEN · LOTUS</small></div><div class="ceremony-info"><p class="eyebrow">BRIDE'S CEREMONY · NHÀ GÁI</p><h3>Lễ Vu Quy</h3><p class="ceremony-subtitle" lang="en">The bride’s celebration</p><p class="ceremony-date" id="bride-event-date">Ngày giờ sẽ được cập nhật</p><div class="party-note" id="bride-party" hidden></div><div class="venue-block"><svg class="icon"><use href="#pin"/></svg><div><h4 id="bride-venue">Tại nhà gái</h4><p id="bride-address">Địa chỉ sẽ được cập nhật.</p></div></div><div class="family-block" id="bride-family-block" hidden><p class="eyebrow">GIA ĐÌNH NHÀ GÁI</p><p id="bride-parents"></p></div><div class="ceremony-actions"><a class="button button-outline" id="bride-map" target="_blank" rel="noopener noreferrer" aria-disabled="true"><svg class="icon"><use href="#pin"/></svg><span class="button-copy"><span>Chỉ đường</span><small lang="en">Directions</small></span></a></div></div></article>
       <div class="room-divider" aria-hidden="true">✦ <span></span> ✦</div>
     </section>
 
@@ -106,7 +107,15 @@
         <article class="journey-stop"><span class="journey-dot">02</span><div><p class="eyebrow" id="story1-date">LITTLE THINGS</p><h3 id="story1-title">Những ngày có nhau</h3><p id="story1-text">Từ những quan tâm bình dị, mình dần trở thành một phần trong cuộc sống của nhau.</p><p class="story-english" id="story1-en" lang="en">Love grew in the little things we shared.</p></div></article>
         <article class="journey-stop"><span class="journey-dot">03</span><div><p class="eyebrow" id="story2-date">THE PROMISE</p><h3 id="story2-title">Lời hẹn chung đôi</h3><p id="story2-text">Chọn nắm tay nhau, cùng viết tiếp câu chuyện bằng yêu thương và sự đồng hành.</p><p class="story-english" id="story2-en" lang="en">One promise, and a lifetime to keep choosing each other.</p></div></article>
         <article class="journey-stop final-stop"><span class="journey-dot">♡</span><div><p class="eyebrow" data-date-compact>OUR WEDDING DAY</p><h3>Ngày tình yêu nở hoa</h3><p>Và chúng mình mong có bạn trong ngày đặc biệt ấy.</p></div></article>
-      </div><p class="editor-only story-note">Những dòng kể mẫu · bạn có thể viết lại câu chuyện của mình.</p><div class="room-divider" aria-hidden="true">✦ <span></span> ✦</div>
+      </div>
+      <div class="journey-summary">
+        <p class="eyebrow">20.10.2022 — 28.12.2026</p>
+        <p class="summary-days">1.530 ngày yêu thương</p>
+        <p class="summary-span">4 năm · 2 tháng · 8 ngày</p>
+        <p class="summary-quote">Từ hai người xa lạ, trở thành người một nhà.</p>
+        <p class="summary-quote-en" lang="en">From strangers to soulmates, from love to forever.</p>
+      </div>
+      <p class="editor-only story-note">Những dòng kể mẫu · bạn có thể viết lại câu chuyện của mình.</p><div class="room-divider" aria-hidden="true">✦ <span></span> ✦</div>
     </section>
 
     <section class="room gallery-room" id="gallery">
@@ -117,7 +126,13 @@
         <button class="album-photo photo-slot" data-image="photo2" aria-label="Xem ảnh cưới thứ ba"><div class="album-placeholder pale"><span class="big-heart">♡</span><span>with you, always</span></div><img alt="Ảnh cưới thứ ba" hidden loading="lazy"></button><button class="album-photo photo-slot" data-image="photo3" aria-label="Xem ảnh cưới thứ tư"><div class="album-placeholder"><svg><use href="#flower"/></svg><span>a little forever</span></div><img alt="Ảnh cưới thứ tư" hidden loading="lazy"></button>
         <button class="album-photo photo-slot album-landscape" data-image="photo4" aria-label="Xem ảnh cưới thứ năm"><div class="album-placeholder pale"><span class="big-heart">♡</span><span>together is a beautiful place</span></div><img alt="Ảnh cưới thứ năm" hidden loading="lazy"></button>
         <button class="album-photo photo-slot album-landscape" data-image="photo5" aria-label="Xem ảnh cưới thứ sáu"><div class="album-placeholder"><svg><use href="#flower"/></svg><span>and so, our story begins</span></div><img alt="Ảnh cưới thứ sáu" hidden loading="lazy"></button>
-      </div><button class="add-photos editor-only" data-edit>＋ Thêm ảnh của hai bạn</button><div class="room-divider" aria-hidden="true">✦ <span></span> ✦</div>
+      </div>
+      <figure class="love-caption">
+        <p class="caption-ornament" aria-hidden="true"><span>♥</span><i>✦</i></p>
+        <blockquote class="love-caption-quote">Một đời không quá dài,<br>vừa hay đủ để thương một người thật lâu.</blockquote>
+        <figcaption class="love-caption-source">— ST —</figcaption>
+      </figure>
+      <button class="add-photos editor-only" data-edit>＋ Thêm ảnh của hai bạn</button><div class="room-divider" aria-hidden="true">✦ <span></span> ✦</div>
     </section>
 
     <section class="room rsvp-room" id="rsvp">

@@ -5,7 +5,7 @@
   const entrance=document.getElementById('entrance');
   const sections=all('.entrance,.hero,.room,.closing');
   const visibleSections=new Set();
-  let invitationOpen=!!entrance?.hidden;
+  let invitationOpen=!!(entrance&&entrance.hidden);
 
   sections.forEach((section,index)=>{
     const scene=document.createElement('div');scene.className='lotus-scene';scene.setAttribute('aria-hidden','true');

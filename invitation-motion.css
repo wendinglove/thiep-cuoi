@@ -6,17 +6,22 @@ body{background-size:auto,3200px auto;background-position:center,center center}
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp']),.closing:has(>img[src$='/assets/lotus-paper.webp']){background:#fbf6e9 url('./assets/lotus-paper.webp') center center/320% auto no-repeat}
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp'])>.hero-image,.closing:has(>img[src$='/assets/lotus-paper.webp'])>img{opacity:0}
 .door{background-size:auto,320% auto;background-position:center,center center}
-body:before,body:after{content:'';position:fixed;top:-14px;width:clamp(260px,34vw,470px);height:170px;z-index:-1;pointer-events:none;background:url('./assets/auspicious-cloud.svg') center/contain no-repeat;opacity:.75;animation:cloud-drift 22s ease-in-out infinite alternate}
-body:before{left:-25px}body:after{right:-25px;scale:-1 1;animation-delay:-9s;animation-duration:27s}
-.auspicious-cloud{position:absolute;top:-5px;left:-23px;display:block;width:clamp(170px,46%,270px);height:95px;background:url('./assets/auspicious-cloud.svg') center/contain no-repeat;opacity:.68;animation:cloud-drift 19s ease-in-out infinite alternate;animation-delay:var(--lotus-phase,0s);animation-play-state:paused}
-.cloud--right{left:auto;right:-23px;scale:-1 1;animation-duration:24s;animation-direction:alternate-reverse;opacity:.55}
-.entrance .auspicious-cloud{width:clamp(185px,35vw,480px);height:clamp(90px,14vw,170px)}
+/* Full-width flight tracks let each cloud cross the room on the compositor. */
+body:before,body:after{--cloud-width:clamp(260px,34vw,470px);--cloud-travel:100vw;content:'';position:fixed;top:-14px;left:0;width:var(--cloud-width);height:170px;z-index:-1;pointer-events:none;background:url('./assets/auspicious-cloud.svg') center/contain no-repeat;opacity:.75;animation:cloud-cross 38s linear infinite;animation-delay:-4s}
+body:after{animation-delay:-20s;animation-duration:52s;opacity:.62}
+.auspicious-cloud{--cloud-width:clamp(170px,46%,270px);position:absolute;top:-5px;left:0;display:block;width:100%;height:95px;opacity:.72;animation:cloud-cross 24s linear infinite;animation-delay:var(--lotus-phase,-2s);animation-play-state:paused}
+.auspicious-cloud:before{content:'';display:block;width:var(--cloud-width);height:100%;background:url('./assets/auspicious-cloud.svg') center/contain no-repeat;animation:cloud-float 6.5s ease-in-out infinite alternate;animation-play-state:inherit}
+.cloud--right{animation-duration:32s;animation-delay:calc(var(--lotus-phase,-2s) + 7s);opacity:.58}
+.cloud--right:before{scale:-1 1;animation-duration:7.5s;animation-delay:-2s}
+.entrance .auspicious-cloud{--cloud-width:clamp(185px,35vw,480px);height:clamp(90px,14vw,170px);animation-duration:30s}
+.entrance .cloud--right{animation-duration:40s}
 .motion-active>.lotus-scene .auspicious-cloud{animation-play-state:running}
 body.motion-suspended:before,body.motion-suspended:after,body.motion-suspended .auspicious-cloud,body.is-closed #museum .auspicious-cloud{animation-play-state:paused}
 .room .lotus-stem--left{top:auto;bottom:-12px;left:-25px;width:145px;height:198px;opacity:.64}
-@keyframes cloud-drift{0%{transform:translate3d(-13px,1px,0) rotate(-1deg)}50%{transform:translate3d(3px,6px,0) rotate(.5deg)}100%{transform:translate3d(20px,-3px,0) rotate(1deg)}}
-@media(max-width:500px){.room .lotus-stem--left{width:124px;height:169px;left:-26px;opacity:.56}.auspicious-cloud{width:190px;height:86px;top:-7px;opacity:.57}}
-@media(prefers-reduced-motion:reduce){.auspicious-cloud,body:before,body:after{animation:none!important}}
+@keyframes cloud-cross{from{transform:translate3d(calc(-1 * var(--cloud-width)),0,0)}to{transform:translate3d(var(--cloud-travel,100%),0,0)}}
+@keyframes cloud-float{from{transform:translateY(-5px) rotate(-1deg)}to{transform:translateY(7px) rotate(1deg)}}
+@media(max-width:500px){.room .lotus-stem--left{width:124px;height:169px;left:-26px;opacity:.56}.auspicious-cloud{--cloud-width:190px;height:86px;top:-7px;opacity:.67}.cloud--right{opacity:.56}}
+@media(prefers-reduced-motion:reduce){.auspicious-cloud,.auspicious-cloud:before,body:before,body:after{animation:none!important;transform:none}.cloud--right:before{margin-left:auto}body:before{left:-25px}body:after{left:auto;right:-25px}}
 .lotus-scene{position:absolute;inset:0;z-index:-1;overflow:hidden;contain:paint;pointer-events:none;user-select:none}
 .lotus-stem{position:absolute;display:block;width:132px;height:180px;bottom:-12px;right:-27px;opacity:.68;transform-origin:50% 100%;animation:lotus-breeze-right 8.4s ease-in-out infinite;animation-delay:var(--lotus-phase,0s);animation-play-state:paused}
 .lotus-stem img{display:block;width:100%;height:100%;object-fit:contain}
