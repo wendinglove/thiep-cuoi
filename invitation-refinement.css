@@ -36,6 +36,8 @@ body{background-color:#f5efe2;background-image:linear-gradient(#fffdf746,#fffdf7
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp']) .hero-shade{background:linear-gradient(#fffdf51a,#fffdf54d 35%,#fffdf5ad 65%,#fffdf544)}
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp']) .hero-top{color:#9b815e}
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp']) .monogram{border-color:#c4ac7b}
+.monogram{white-space:nowrap}
+html[lang^="zh"] .monogram{font-family:'Songti SC','SimSun','Noto Serif SC',Georgia,serif;font-size:calc(13px * var(--type-scale,1));letter-spacing:0}
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp']) #hero-demo{display:none}
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp']) .hero-card{bottom:clamp(125px,18svh,180px)}
 .hero:has(>.hero-image[src$='/assets/lotus-paper.webp']) .date-chip{color:#9e8667;border-color:#d9c8a7;background:#fffcf5a8}

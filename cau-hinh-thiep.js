@@ -1,6 +1,6 @@
 // Cấu hình hiển thị chung — tải tệp này lên thư mục gốc của GitHub.
 window.WEDDING_CONFIG = {
-  "nameFont": "great-vibes",
+  "nameFont": "alex-brush",
   "nameSize": "100",
   "headingFont": "noto-serif",
   "headingSize": "115",
@@ -12,7 +12,7 @@ window.WEDDING_CONFIG = {
   "brideShort": "Thu",
   "groomZh": "阮友善",
   "brideZh": "阮氏秋",
-  "groomShortZh": "友善",
+  "groomShortZh": "善",
   "brideShortZh": "秋",
   "guest": "",
   "date": "2026-12-28",

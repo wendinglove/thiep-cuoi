@@ -9,6 +9,7 @@
   const typefaces={
     original:{label:'Theo mẫu hiện tại'},
     'great-vibes':{label:'Great Vibes · Thư pháp',family:"'Great Vibes',cursive"},
+    'alex-brush':{label:'Alex Brush · Thư pháp mềm',family:"'Alex Brush','Great Vibes',cursive"},
     'dancing-script':{label:'Dancing Script · Mềm mại',family:"'Dancing Script',cursive",query:'Dancing+Script:wght@400;600'},
     cormorant:{label:'Cormorant Garamond · Thanh lịch',family:"'Cormorant Garamond','Songti SC','SimSun',Georgia,serif"},
     lora:{label:'Lora · Cổ điển',family:"'Lora',Georgia,serif",query:'Lora:wght@400;500;600'},
