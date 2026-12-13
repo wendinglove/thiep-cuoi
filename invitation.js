@@ -27,7 +27,7 @@
     {title:'01 / Hai chúng mình',fields:[field('groom','Họ tên chú rể'),field('bride','Họ tên cô dâu'),field('groomShort','Tên gọi chú rể','text',false,'Để trống để tự lấy tên cuối.'),field('brideShort','Tên gọi cô dâu','text',false,'Để trống để tự lấy tên cuối.'),field('groomZh','Tên tiếng Trung · Chú rể','text',false,'Hiển thị khi khách chọn tiếng Trung.'),field('brideZh','Tên tiếng Trung · Cô dâu'),field('groomShortZh','Tên gọi tiếng Trung · Chú rể'),field('brideShortZh','Tên gọi tiếng Trung · Cô dâu'),field('guest','Tên khách được mời','text',true,'Ví dụ: Anh Tuấn và gia đình. Để trống sẽ là Quý khách.'),field('date','Ngày cưới chính','date'),field('time','Giờ bắt đầu chung','time',false,'Giờ Việt Nam. Có thể điền riêng ở hai nhà.'),field('lunarDate','Ngày âm lịch','text',true,'Tự điền nếu muốn hiển thị, ví dụ: 08/10 âm lịch.'),field('message','Lời mời trên ảnh bìa','textarea',true),field('messageEn','Lời mời tiếng Anh','textarea',true,'Có thể để trống để dùng lời mời tiếng Anh có sẵn.')]},
     ...['groom','bride'].map((side,i)=>({title:`0${i+2} / ${side==='groom'?'Nhà trai · Lễ Thành Hôn':'Nhà gái · Lễ Vu Quy'}`,fields:[field(side+'Date','Ngày tổ chức lễ','date'),field(side+'Time','Giờ tổ chức lễ','time'),field(side+'Venue','Tên địa điểm','text',true),field(side+'Address','Địa chỉ cụ thể','text',true),field(side+'Map','Link Google Maps','url',true,'Có thể để trống; nút chỉ đường sẽ tìm theo địa chỉ.'),field(side+'Father','Họ tên bố'),field(side+'Mother','Họ tên mẹ'),field(side+'Parents','Ghi chú gia đình','textarea',true),field(side+'Residence','Địa chỉ gia đình','text',true),field(side+'PartyDate','Ngày đãi tiệc','date',false,'Nếu đãi tiệc khác ngày làm lễ.'),field(side+'PartyTime','Giờ đãi tiệc','time'),field(side+'PartyLunarDate','Ngày âm lịch của bữa cơm','text',true),field(side+'PartyVenue','Địa điểm bữa cơm thân mật','text',true,'Bổ sung nếu cần hiển thị riêng.'),field(side+'PartyAddress','Địa chỉ bữa cơm thân mật','text',true,'Để trống khi chưa có địa điểm xác nhận; lịch sẽ không dùng nhầm địa chỉ hôn lễ.')]})),
     {title:'04 / Ảnh bìa & chân dung',fields:[field('heroPhoto','Ảnh bìa','url',true,'Dán link HTTPS hoặc đường dẫn ./assets/photos/anh-bia.jpg sau khi đưa ảnh lên GitHub.'),field('bridePhoto','Chân dung cô dâu','url',true),field('groomPhoto','Chân dung chú rể','url',true)]},
-    {title:'05 / Album ảnh cưới',fields:Array.from({length:6},(_,i)=>field('photo'+i,'Ảnh cưới thứ '+(i+1),'url',true))},
+    {title:'05 / Album ảnh cưới',fields:Array.from({length:9},(_,i)=>field('photo'+i,'Ảnh cưới thứ '+(i+1),'url',true))},
     {title:'06 / Câu chuyện tình yêu',fields:Array.from({length:3},(_,i)=>[field(`story${i}Date`,`Mốc ${i+1} · ngày / nhãn`),field(`story${i}Title`,`Mốc ${i+1} · tiêu đề`),field(`story${i}Text`,`Mốc ${i+1} · câu chuyện`,'textarea',true),field(`story${i}TextEn`,`Mốc ${i+1} · tiếng Anh`,'textarea',true),field(`story${i}TitleZh`,`Mốc ${i+1} · tiêu đề tiếng Trung`),field(`story${i}TextZh`,`Mốc ${i+1} · câu chuyện tiếng Trung`,'textarea',true)]).flat()},
     {title:'07 / Phong bì yêu thương',fields:['bride','groom'].flatMap(side=>[field(side+'QR',`Ảnh QR ${side==='bride'?'cô dâu':'chú rể'}`,'url',true,'Để trống để hiện nút gửi lời chúc.'),field(side+'Bank','Ngân hàng'),field(side+'Account','Số tài khoản'),field(side+'AccountName','Tên chủ tài khoản','text',true)])},
   ];
@@ -74,7 +74,14 @@
     catch{toast('Đường dẫn chưa hợp lệ. Đang hiển thị bản mẫu để bạn xem.');return {...siteDefaults};}
   }
   const shared=readShared();
-  if(shared)data=shared;
+  if(shared){
+    data=shared;
+    const legacyPhotos=['anh-3','anh-6','vay-trang-hop-nhan-7508','nen-do-ben-nhau-7842','anh-1'];
+    if(!shared.photo5&&!shared.photo6&&!shared.photo7&&!shared.photo8&&
+       legacyPhotos.every((name,i)=>shared['photo'+i]==='assets/photos/'+name+'.jpg')){
+      for(let i=0;i<9;i++) data['photo'+i]=siteDefaults['photo'+i];
+    }
+  }
   else if(!guestView){try{
     const current=localStorage.getItem(STORAGE);
     if(current)data=normalize(JSON.parse(current));
@@ -104,13 +111,22 @@
     else link.removeAttribute('href');
     link.setAttribute('aria-disabled', String(!href));
   }
+  // Keep the quote when it completes a pair, also after a photo fails to load.
+  function syncGallery(){
+    const visible=all('#gallery .album-photo:not([hidden])').length;
+    $('#gallery .gallery-quote').hidden=visible%2===0;
+    $('#gallery').hidden=guestView&&visible===0;
+    $('#album-start').hidden=visible<2;
+  }
   function imageSlot(slot,url){
+    const album=slot.classList.contains('album-photo');
+    if(album)slot.hidden=!url;
     const img=slot.querySelector(':scope > img');
     if(!url){img.hidden=true;img.removeAttribute('src');slot.classList.remove('has-image');return;}
     if(img.getAttribute('src')===url)return;
     // Keep a layout box so native lazy loading can start as the photo approaches.
     img.hidden=false;img.style.opacity='0';slot.classList.remove('has-image');
-    img.onload=()=>{img.style.removeProperty('opacity');slot.classList.add('has-image');};img.onerror=()=>{img.hidden=true;img.style.removeProperty('opacity');slot.classList.remove('has-image');img.removeAttribute('src');};img.src=url;
+    img.onload=()=>{img.style.removeProperty('opacity');slot.classList.add('has-image');};img.onerror=()=>{img.hidden=true;img.style.removeProperty('opacity');slot.classList.remove('has-image');img.removeAttribute('src');if(album){slot.hidden=true;syncGallery();}};img.src=url;
   }
   function render(){
     applyTypography(data);
@@ -129,7 +145,7 @@
     $('#hero-quote-en').textContent=data.messageEn||'We would love to have you with us\nas we begin this beautiful new chapter.';
     const hero=$('#hero-photo');hero.onload=()=>{};hero.onerror=()=>{if(hero.getAttribute('src')!==ART){hero.src=ART;hero.alt=t('Nền giấy kem với hoa sen và họa tiết vàng');$('#hero-demo').hidden=false;}};
     hero.src=data.heroPhoto||ART;hero.alt=data.heroPhoto?t('Ảnh bìa cưới của hai chúng mình'):t('Nền giấy kem với hoa sen và họa tiết vàng');$('#hero-demo').hidden=!!data.heroPhoto;
-    const closing=$('#closing-photo');closing.onerror=()=>{if(closing.getAttribute('src')!==ART)closing.src=ART;};closing.src=data.photo5||data.heroPhoto||ART;closing.alt=(data.photo5||data.heroPhoto)?t('Khoảnh khắc của hai chúng mình'):t('Nền hoa sen và họa tiết vàng');
+    const closing=$('#closing-photo');closing.onerror=()=>{if(closing.getAttribute('src')!==ART)closing.src=ART;};closing.src=data.heroPhoto||ART;closing.alt=data.heroPhoto?t('Khoảnh khắc của hai chúng mình'):t('Nền hoa sen và họa tiết vàng');
     $('#ticket-code').textContent=parts?`INV-${parts[2]}${parts[1]}${parts[0].slice(2)} · OUR WEDDING`:'INVITATION · OUR WEDDING';
     const times=[eventOf('bride').time,eventOf('groom').time].filter(Boolean);$('#ticket-time').textContent=[...new Set(times)].join(' & ')||t('Hẹn bạn trong ngày vui');
     $('#main-date-description').textContent=date?`${formatDate(date,true)}${data.lunarDate?' · '+t(data.lunarDate):''}`:t('Ngày cưới của hai chúng mình sẽ được cập nhật tại đây.');
@@ -154,6 +170,7 @@
     const storyEnglish=['A simple hello. The beginning of something beautiful.','Love grew in the little things we shared.','One promise, and a lifetime to keep choosing each other.'];
     for(let i=0;i<3;i++)$('#story'+i+'-en').textContent=data[`story${i}TextEn`]||storyEnglish[i];
     all('.photo-slot').forEach(slot=>imageSlot(slot,data[slot.dataset.image]));
+    syncGallery();
     renderCalendar();updateCountdown();
     if(!$('#rsvp-name').value&&data.guest)$('#rsvp-name').value=data.guest;
     updateQuickName();
@@ -280,74 +297,263 @@
     if(!restoreArmed){restoreArmed=true;button.textContent='Bấm lần nữa để bỏ chỉnh sửa trên trình duyệt';clearTimeout(restoreTimer);restoreTimer=setTimeout(()=>{restoreArmed=false;button.textContent='Khôi phục cấu hình từ GitHub';},5000);return;}
     clearTimeout(restoreTimer);restoreArmed=false;button.textContent='Khôi phục cấu hình từ GitHub';data={...siteDefaults};try{localStorage.removeItem(STORAGE);}catch{}history.replaceState(null,'',location.pathname+location.search);render();for(const f of fields)editorForm.elements[f.name].value=siteDefaults[f.name];previewTypography();toast('Đã khôi phục nội dung đang lưu trên GitHub. Sổ lời chúc vẫn được giữ nguyên.');
   });
+  // One control runs both the page sequence and the music.
   const music=$('#wedding-audio'),musicStatus=$('#music-status');
-  let musicPlaying=false,musicRequested=false,musicUnavailable=false,musicPausedByGuest=false,musicAttempt=0,musicStatusKey='Nhạc sẽ tự phát khi bạn chạm mở thiệp.';
-  const setMusicStatus=key=>{musicStatusKey=key;musicStatus.textContent=t(key);};
-  music.volume=.3;
+  let musicAttempt=0, musicStatusKey='Nhạc sẽ tự phát khi bạn chạm mở thiệp.';
   function updateAudio(){
-    const playing=musicPlaying&&!musicUnavailable;
-    $('#record').classList.toggle('is-playing',playing);$('.equalizer').classList.toggle('is-playing',playing);
-    all('.audio-toggle').forEach(button=>{button.setAttribute('aria-pressed',String(playing));button.setAttribute('aria-busy',String(musicRequested&&!playing));});
-    textAll('[data-audio-icon]',playing?'Ⅱ':'▶');
-    textAll('[data-audio-label]',musicUnavailable?t('Thử lại'):playing?t('Tạm dừng'):musicRequested?t('Đang mở…'):t('Bật nhạc'));
-    $('#floating-audio').setAttribute('aria-label',playing?t('Tắt nhạc nền'):musicRequested?t('Hủy bật nhạc'):t('Bật nhạc nền'));
+    const on=!music.paused&&!music.ended&&!music.error;
+    $('#record').classList.toggle('is-playing',on);
+    $('.equalizer').classList.toggle('is-playing',on);
+    musicStatus.textContent=t(musicStatusKey);
   }
-  function failedAudio(error,attempt){
-    if(attempt!==musicAttempt||musicPausedByGuest)return;
-    musicPlaying=false;musicRequested=false;
-    if(error.name==='NotAllowedError')setMusicStatus(opened?'Chạm vào thiệp để bản nhạc bắt đầu nhé.':'Nhạc sẽ tự phát khi bạn chạm mở thiệp.');
-    else if(error.name==='AbortError')setMusicStatus('Chạm Bật nhạc để nghe cùng chúng mình.');
-    else{musicUnavailable=true;setMusicStatus('Chưa tải được nhạc. Chạm Thử lại để nghe cùng chúng mình.');}
-    updateAudio();
+  function setMusicStatus(key){musicStatusKey=key;updateAudio();}
+  function pauseAudio(){
+    musicAttempt++;
+    music.pause();
+    setMusicStatus('Đã tạm dừng. Chạm đĩa nhạc để chạy tiếp.');
   }
   function playAudio(){
-    if(musicPlaying)return;
-    const attempt=++musicAttempt;musicPausedByGuest=false;
-    if(musicUnavailable){musicUnavailable=false;music.load();}
-    musicRequested=true;setMusicStatus('Đang mở Ngày về anh cưới em…');updateAudio();
-    // Keep play() in the opening click so mobile browsers receive the user gesture.
-    try{const playback=music.play();if(playback)playback.catch(error=>failedAudio(error,attempt));}
-    catch(error){failedAudio(error,attempt);}
+    if(!music.paused&&!music.error)return;
+    const attempt=++musicAttempt;
+    if(music.error)music.load();
+    setMusicStatus('Đang mở Ngày về anh cưới em…');
+    const failed=()=>{
+      if(attempt===musicAttempt)setMusicStatus('Nhạc chưa phát được. Chạm đĩa nhạc để thử lại.');
+    };
+    try{music.play()?.catch(failed);}catch{failed();}
   }
-  all('.audio-toggle').forEach(button=>button.addEventListener('click',()=>{
-    if(musicPlaying||musicRequested||!music.paused){
-      musicPausedByGuest=true;musicAttempt++;musicRequested=false;musicPlaying=false;music.pause();
-      setMusicStatus('Đã tạm dừng. Bật nhạc khi bạn muốn nghe cùng chúng mình.');updateAudio();
-    }else playAudio();
-  }));
-  music.addEventListener('playing',()=>{
-    if(musicPausedByGuest){music.pause();return;}
-    musicPlaying=true;musicRequested=false;musicUnavailable=false;
-    setMusicStatus('Đang nghe Ngày về anh cưới em ♡');updateAudio();
+  music.volume=.3;
+  music.addEventListener('playing',()=>setMusicStatus('Đang nghe Ngày về anh cưới em ♡'));
+  music.addEventListener('pause',updateAudio);
+  music.addEventListener('error',()=>setMusicStatus('Nhạc chưa phát được. Chạm đĩa nhạc để thử lại.'));
+  // Keep one full page in view. Each page keeps native vertical scrolling.
+  const book=$('#museum'), disc=$('#page-auto');
+  const pages=Array.from(book.querySelectorAll(':scope > section')).map((section,i)=>{
+    const panel=document.createElement('div');
+    panel.className='wedding-page';
+    panel.tabIndex=-1;
+    panel.hidden=i!==0;
+    panel.inert=i!==0;
+    panel.setAttribute('role','region');
+    section.before(panel);
+    panel.append(section);
+    if(section.id==='closing')panel.append(book.querySelector('footer'));
+    return {panel,section};
   });
-  music.addEventListener('pause',()=>{
-    musicPlaying=false;musicRequested=false;
-    if(!musicUnavailable)setMusicStatus('Đã tạm dừng. Bật nhạc khi bạn muốn nghe cùng chúng mình.');
-    updateAudio();
+  const names=['Trang bìa','Lời mời','Ngày cưới','Đôi mình','Lễ hai nhà','Chuyện tình','Album cưới','Xác nhận','Quà cưới','Cảm ơn'];
+  let pageIndex=0, pageTimer=0, autoPage=false, scrollFrame=0;
+  let gesture=null, blockClickUntil=0, lastTurn=0, wheelSum=0, wheelAt=0;
+  let holding=false, atEnd=false;
+  function refreshNav(){
+    for(const [i,p] of pages.entries())p.panel.setAttribute('aria-label',t(names[i]));
+    const title=t(autoPage?'Tạm dừng thiệp và nhạc':atEnd?'Xem lại thiệp và nhạc':'Chạy tiếp thiệp và nhạc');
+    disc.classList.toggle('is-running',autoPage);
+    disc.setAttribute('aria-label',title);
+    disc.title=title;
+  }
+  function stopScroll(){
+    cancelAnimationFrame(scrollFrame);scrollFrame=0;
+    clearTimeout(pageTimer);
+  }
+  function setAutoPage(value){
+    autoPage=value;
+    stopScroll();
+    refreshNav();
+    if(value){playAudio();queuePage();}
+    else pauseAudio();
+  }
+  function pausePages(){if(autoPage)setAutoPage(false);}
+  function queuePage(){
+    stopScroll();
+    if(!autoPage||holding||document.hidden||!opened||$('dialog[open]'))return;
+    const current=pages[pageIndex], panel=current.panel;
+    const end=panel.scrollHeight-panel.clientHeight;
+    const distance=end-panel.scrollTop;
+    if(distance<12){
+      const next=pages.findIndex((p,i)=>i>pageIndex&&!p.section.hidden);
+      if(next<0){pageTimer=setTimeout(()=>{atEnd=true;setAutoPage(false);},6500);return;}
+      pageTimer=setTimeout(()=>goToPage(next,true),6500);
+      return;
+    }
+    // Give long pages enough time to read every photo, date and address.
+    pageTimer=setTimeout(()=>{
+      if(reduced.matches){
+        panel.scrollTop+=panel.clientHeight*.8;
+        pageTimer=setTimeout(queuePage,3000);
+        return;
+      }
+      const start=performance.now(), from=panel.scrollTop, duration=Math.max(1200,distance/42*1000);
+      function readPage(now){
+        if(!autoPage||current!==pages[pageIndex])return;
+        const fraction=Math.min(1,(now-start)/duration);
+        panel.scrollTop=from+distance*fraction;
+        if(fraction<1)scrollFrame=requestAnimationFrame(readPage);
+        else queuePage();
+      }
+      scrollFrame=requestAnimationFrame(readPage);
+    },3600);
+  }
+  function goToPage(target,automatic=false,fromBottom=false){
+    stopScroll();
+    atEnd=false;
+    const to=pages[target],from=pages[pageIndex];
+    if(!to||to.section.hidden){queuePage();return;}
+    if(target===pageIndex){to.panel.scrollTop=0;refreshNav();queuePage();return;}
+    const direction=Math.sign(target-pageIndex);
+    pageIndex=target;
+    lastTurn=performance.now();
+    wheelSum=0;
+    const moveFocus=from.panel.contains(document.activeElement);
+    for(const {panel} of pages){
+      panel.getAnimations?.().forEach(a=>a.cancel());
+      panel.inert=panel!==to.panel;
+      panel.hidden=panel!==to.panel&&panel!==from.panel;
+    }
+    to.panel.scrollTop=fromBottom?to.panel.scrollHeight:0;
+    to.panel.style.zIndex='2';
+    from.panel.style.zIndex='1';
+    refreshNav();
+    if(moveFocus||!automatic)to.panel.focus({preventScroll:true});
+    if(!reduced.matches&&to.panel.animate){
+      const ease={duration:620,easing:'cubic-bezier(.22,.72,.22,1)'};
+      const exit=from.panel.animate([{transform:'none',opacity:1},{transform:'translate3d('+(-direction*30)+'%,0,0)',opacity:.45}],{...ease,fill:'forwards'});
+      const enter=to.panel.animate([{transform:'translate3d('+(direction*100)+'%,0,0)'},{transform:'none'}],ease);
+      enter.onfinish=()=>{
+        if(pages[pageIndex]===to){from.panel.hidden=true;exit.cancel();updateJourney();}
+      };
+    }else from.panel.hidden=true;
+    if(to.section.id==='hero')scheduleNameFit();
+    if(to.section.id==='journey')requestAnimationFrame(updateJourney);
+    queuePage();
+  }
+  function pageStep(direction,bottom=false){
+    let i=pageIndex+direction;
+    while(pages[i]&&pages[i].section.hidden)i+=direction;
+    if(pages[i])goToPage(i,false,bottom);
+  }
+  function scrollToSection(id){
+    const el=document.getElementById(id);
+    const n=pages.findIndex(p=>p.section.contains(el));
+    if(n<0)return;
+    goToPage(n);
+    if(el!==pages[n].section)el.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  function startPages(){
+    disc.hidden=false;
+    setAutoPage(!reduced.matches);
+  }
+  disc.addEventListener('click',()=>{
+    if(autoPage){pausePages();return;}
+    if(atEnd){
+      goToPage(0);
+      music.currentTime=0;
+    }
+    setAutoPage(true);
   });
-  music.addEventListener('waiting',()=>{
-    if(music.paused||musicPausedByGuest)return;
-    musicPlaying=false;musicRequested=true;setMusicStatus('Đang tải bản nhạc…');updateAudio();
-  });
-  music.addEventListener('error',()=>{
-    musicPlaying=false;musicRequested=false;musicUnavailable=true;
-    setMusicStatus('Chưa tải được nhạc. Chạm Thử lại để nghe cùng chúng mình.');updateAudio();
-  });
-  document.addEventListener('click',event=>{
-    if(opened&&!musicPausedByGuest&&!musicPlaying&&!musicRequested&&!event.target.closest('.audio-toggle,#open-invitation,dialog,[data-edit]'))playAudio();
-  });
+  document.addEventListener('wedding:lang',()=>{refreshNav();queuePage();});
   document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible'&&opened&&!musicPausedByGuest&&music.paused)playAudio();
+    holding=false;gesture=null;
+    if(document.hidden){stopScroll();music.pause();}
+    else if(autoPage){playAudio();queuePage();}
   });
-  updateAudio();playAudio();
-  function scrollToSection(id){const target=document.getElementById(id);if(target)target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
+  window.addEventListener('resize',()=>{if(autoPage)queuePage();});
+  // Let guests read a page or look through photos without changing the song.
+  document.addEventListener('focusin',e=>{
+    if(e.target.closest('#rsvp-form,#quick-form,#editor'))pausePages();
+    else if(e.target.closest('dialog'))stopScroll();
+  });
+  all('dialog').forEach(dialog=>dialog.addEventListener('close',queuePage));
+  document.addEventListener('pointerdown',e=>{
+    if(e.target.closest('#page-auto,#open-invitation'))return;
+    holding=true;stopScroll();
+  },true);
+  function releaseHold(){
+    if(!holding)return;
+    holding=false;queuePage();
+  }
+  window.addEventListener('pointerup',releaseHold,true);
+  window.addEventListener('pointercancel',releaseHold,true);
+  document.addEventListener('keydown',e=>{
+    if(!opened||e.altKey||e.ctrlKey||e.metaKey||$('dialog[open]'))return;
+    if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(e.key==='Home'||e.key==='End'){
+      e.preventDefault();goToPage(e.key==='Home'?0:pages.length-1);return;
+    }
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();pageStep(e.key==='ArrowLeft'?-1:1);
+    }else if(e.key==='PageDown'||e.key==='PageUp'||e.key==='ArrowDown'||e.key==='ArrowUp'){
+      const p=pages[pageIndex].panel,sign=e.key.endsWith('Up')?-1:1;
+      e.preventDefault();
+      if(sign>0?p.scrollTop+p.clientHeight>=p.scrollHeight-2:p.scrollTop<=1)pageStep(sign,sign<0);
+      else p.scrollBy({top:sign*(e.key.startsWith('Page')?p.clientHeight*.8:65),behavior:reduced.matches?'instant':'smooth'});
+    }
+  });
+  function boundary(panel,sign){
+    return sign>0?panel.scrollTop+panel.clientHeight>=panel.scrollHeight-3:panel.scrollTop<=2;
+  }
+  // Discrete wheel gestures advance only at a boundary, never in a form.
+  window.addEventListener('wheel',e=>{
+    if(!opened||$('dialog[open]')||e.ctrlKey||e.target.closest('textarea,input,select'))return;
+    queuePage();
+    const now=performance.now(), p=pages[pageIndex].panel;
+    const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY);
+    const amount=(horizontal?e.deltaX:e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?p.clientHeight:1);
+    const sign=Math.sign(amount);
+    if(!sign)return;
+    if(now-wheelAt>220||Math.sign(wheelSum)!==sign)wheelSum=0;
+    wheelAt=now;
+    if(now-lastTurn<740){e.preventDefault();return;}
+    if(horizontal||boundary(p,sign)){
+      e.preventDefault();
+      wheelSum+=amount;
+      if(Math.abs(wheelSum)>55){wheelSum=0;pageStep(sign,!horizontal&&sign<0);}
+    }else{
+      wheelSum=0;
+      if(!p.contains(e.target)){e.preventDefault();p.scrollTop+=amount;}
+    }
+  },{passive:false});
+  function beginSwipe(e){
+    const p=pages[pageIndex].panel;
+    gesture={x:e.clientX,y:e.clientY,top:boundary(p,-1),bottom:boundary(p,1),page:pageIndex};
+  }
+  function endSwipe(e,vertical){
+    if(!gesture||gesture.page!==pageIndex)return;
+    const g=gesture, x=e.clientX-g.x,y=e.clientY-g.y;
+    gesture=null;
+    if(Math.abs(x)>48&&Math.abs(x)>1.4*Math.abs(y)){
+      blockClickUntil=performance.now()+350;
+      pageStep(x<0?1:-1);
+    }else if(vertical&&Math.abs(y)>68&&Math.abs(y)>1.6*Math.abs(x)&&((y>0&&g.top)||(y<0&&g.bottom))){
+      blockClickUntil=performance.now()+350;
+      pageStep(y<0?1:-1,y>0);
+    }
+  }
+  function canSwipe(target){return opened&&!target.closest('input,select,textarea,button:not(.photo-slot),a,dialog,[contenteditable]');}
+  book.addEventListener('click',e=>{if(performance.now()<blockClickUntil){e.preventDefault();e.stopPropagation();}},true);
+  book.addEventListener('touchstart',e=>{
+    gesture=null;holding=true;stopScroll();
+    if(e.touches.length===1&&canSwipe(e.target))beginSwipe(e.touches[0]);
+  },{passive:true});
+  book.addEventListener('touchend',e=>{if(!e.touches.length){releaseHold();if(gesture)endSwipe(e.changedTouches[0],true);}},{passive:true});
+  book.addEventListener('touchcancel',()=>{gesture=null;releaseHold();});
+  book.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'&&e.button===0&&canSwipe(e.target))beginSwipe(e);
+  });
+  window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')endSwipe(e,false);});
+  book.addEventListener('dragstart',e=>{if(e.target.matches('img'))e.preventDefault();});
+  book.addEventListener('scroll',e=>{
+    if(e.target!==pages[pageIndex].panel)return;
+    if(autoPage&&!scrollFrame)queuePage();
+    updateJourney();
+  },true);
+  document.body.classList.add('has-pages');
   function burstHearts(){if(matchMedia('(prefers-reduced-motion: reduce)').matches){toast(t('Gửi đến hai bạn một trái tim yêu thương ♡'));return;}for(let i=0;i<9;i++){const heart=document.createElement('span');heart.textContent=i%2?'♡':'♥';heart.style.setProperty('--heart-x',`${Math.round((Math.random()-.5)*380)}px`);heart.style.setProperty('--heart-rotation',`${Math.round((Math.random()-.5)*80)}deg`);heart.style.animationDelay=`${i*.07}s`;heart.style.fontSize=`${19+Math.round(Math.random()*15)}px`;$('#heart-bursts').append(heart);setTimeout(()=>heart.remove(),3300);}}
   $('#heart-button').addEventListener('click',burstHearts);$('#more-hearts').addEventListener('click',burstHearts);
   $('#open-invitation').addEventListener('click',()=>{
     if(opened)return;opened=true;$('#open-invitation').disabled=true;$('#museum').inert=false;document.body.classList.remove('is-closed');$('#entrance').classList.add('opening');window.scrollTo({top:0,behavior:'instant'});
-    if(!musicPausedByGuest)playAudio();
+    if(!reduced.matches)playAudio();
     const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1650;
-    setTimeout(()=>{$('#entrance').hidden=true;$('#quick-bar').hidden=false;$('#museum').focus({preventScroll:true});},delay);
+    setTimeout(()=>{$('#entrance').hidden=true;$('#museum').focus({preventScroll:true});startPages();},delay);
     updateJourney();
   });
   all('a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{
@@ -359,19 +565,139 @@
     if(!link.getAttribute('href')||link.getAttribute('aria-disabled')==='true')return;
     event.preventDefault();location.href=link.href;
   }));
-  all('.photo-slot').forEach(slot=>slot.addEventListener('click',()=>{const img=slot.querySelector(':scope > img');
-    if(slot.classList.contains('has-image')&&!img.hidden&&img.getAttribute('src')){$('#lightbox-image').src=img.src;$('#lightbox-image').alt=img.alt;$('#lightbox').showModal();}
-    else if(!guestView)openEditor(slot.dataset.image);else toast(t('Ảnh cưới của hai bạn sẽ được bổ sung tại đây.'));
+  // Album playback uses only the visible photos. Keep portraits separate.
+  const viewer=$('#lightbox'), stage=$('#slide-stage'), player=$('#slide-play');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const interval=4500;
+  let slides=[], index=0, playing=false, timer=0, generation=0, drag=null;
+  const galleryItems=()=>Array.from(all('#gallery .album-photo:not([hidden]) > img[src]:not([hidden])'));
+  const positionText=n=>String(n).padStart(2,'0');
+  function resetTimer(){
+    clearTimeout(timer);
+    if(playing&&viewer.open&&!document.hidden&&slides.length>1&&!drag){
+      timer=setTimeout(()=>advance(1),interval);
+    }
+  }
+  function setPlaying(value){
+    playing=value&&slides.length>1;
+    player.classList.toggle('playing',playing);
+    player.setAttribute('aria-label',t(playing?'Tạm dừng trình chiếu':'Tiếp tục trình chiếu'));
+    $('#slide-count').setAttribute('aria-live',playing?'off':'polite');
+    resetTimer();
+  }
+  function showPosition(){
+    $('#slide-count').textContent=slides.length>1?positionText(index+1)+' / '+positionText(slides.length):'';
+    $('#slide-controls').hidden=slides.length<2;
+    if(slides.length>1) slides[(index+1)%slides.length].loading='eager';
+  }
+  function viewPhoto(image,start){
+    slides=image.closest('#gallery')?galleryItems():[image];
+    index=slides.indexOf(image);
+    if(index<0)return;
+    const current=$('#lightbox-image');
+    current.src=image.src;
+    current.alt=image.alt;
+    showPosition();
+    stopScroll();viewer.showModal();
+    setPlaying(start);
+  }
+  async function advance(direction,manual=false){
+    if(!viewer.open||slides.length<2)return;
+    if(manual)setPlaying(false);
+    const id=++generation;
+    clearTimeout(timer);
+    const at=(index+direction+slides.length)%slides.length;
+    const next=new Image();
+    next.alt=slides[at].alt;
+    next.draggable=false;
+    next.src=slides[at].src;
+    try{
+      if(next.decode)await next.decode();
+      else if(!next.complete)await new Promise((resolve,reject)=>{next.onload=resolve;next.onerror=reject;});
+      if(!next.naturalWidth)throw Error();
+    }catch{
+      if(id!==generation||!viewer.open)return;
+      slides.splice(at,1);
+      if(at<index)index--;
+      showPosition();
+      if(slides.length<2)setPlaying(false);
+      else advance(direction);
+      return;
+    }
+    if(id!==generation||!viewer.open)return;
+    const old=$('#lightbox-image');
+    stage.replaceChildren(old);
+    old.removeAttribute('id');
+    old.setAttribute('aria-hidden','true');
+    next.id='lightbox-image';
+    stage.append(next);
+    index=at;
+    showPosition();
+    if(!reduced.matches&&next.animate){
+      const options={duration:manual?450:850,easing:'cubic-bezier(.22,.65,.22,1)'};
+      const offset=direction*(manual?14:5);
+      old.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(-offset)+'%)'}],{...options,fill:'forwards'});
+      const enter=next.animate([{opacity:0,transform:'translateX('+offset+'%)'},{opacity:1,transform:'none'}],options);
+      enter.onfinish=()=>old.remove();
+    }else old.remove();
+    resetTimer();
+  }
+  $('#album-start').addEventListener('click',()=>{
+    const first=galleryItems()[0];
+    if(first)viewPhoto(first,true);
+  });
+  all('.photo-slot').forEach(slot=>slot.addEventListener('click',()=>{
+    const img=slot.querySelector(':scope > img');
+    if(!img.hidden&&img.getAttribute('src'))viewPhoto(img,!reduced.matches);
+    else if(!guestView)openEditor(slot.dataset.image);
+    else toast(t('Ảnh cưới của hai bạn sẽ được bổ sung tại đây.'));
   }));
+  player.addEventListener('click',()=>setPlaying(!playing));
+  $('#slide-prev').addEventListener('click',()=>advance(-1,true));
+  $('#slide-next').addEventListener('click',()=>advance(1,true));
+  viewer.addEventListener('keydown',event=>{
+    if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+      event.preventDefault();
+      advance(event.key==='ArrowRight'?1:-1,true);
+    }
+  });
+  stage.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.button!==0||slides.length<2)return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY};
+    stage.setPointerCapture(event.pointerId);
+    clearTimeout(timer);
+  });
+  stage.addEventListener('pointerup',event=>{
+    if(!drag||drag.id!==event.pointerId)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    drag=null;
+    if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.2)advance(dx<0?1:-1,true);
+    else resetTimer();
+  });
+  stage.addEventListener('lostpointercapture',()=>{if(drag){drag=null;resetTimer();}});
+  viewer.addEventListener('close',()=>{
+    generation++;
+    drag=null;
+    setPlaying(false);
+    slides=[];
+    const current=$('#lightbox-image');
+    stage.replaceChildren(current);
+    current.removeAttribute('src');
+    current.alt='';
+  });
+  document.addEventListener('visibilitychange',resetTimer);
+  const motionChanged=()=>{if(reduced.matches){pausePages();if(viewer.open)setPlaying(false);}};
+  if(reduced.addEventListener)reduced.addEventListener('change',motionChanged);
   let activeGift='';
   all('[data-gift]').forEach(button=>button.addEventListener('click',()=>{const side=button.dataset.gift;
+    stopScroll();
     if(!data[side+'QR']){scrollToSection('rsvp');setTimeout(()=>$('#rsvp-wish').focus({preventScroll:true}),350);return;}
     activeGift=side;$('#qr-title').textContent=side==='bride'?brideShort():groomShort();const image=$('#qr-image');image.hidden=false;image.src=data[side+'QR'];image.alt=t(side==='bride'?'Mã QR mừng cưới cô dâu':'Mã QR mừng cưới chú rể');
     $('#qr-caption').textContent=[data[side+'Bank'],data[side+'AccountName'],data[side+'Account']].filter(Boolean).join('\n');$('#copy-account').hidden=!data[side+'Account'];image.onerror=()=>{image.hidden=true;$('#qr-caption').textContent=t('Chưa tải được ảnh QR. Bạn thử lại sau nhé.');};$('#qr-dialog').showModal();
   }));
   $('#copy-account').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(data[activeGift+'Account']);toast(t('Đã sao chép số tài khoản.'));}catch{toast(t('Bạn có thể chọn và sao chép số tài khoản hiển thị bên trên.'));}});
   let journeyTick=false;
-  function updateJourney(){journeyTick=false;if(!opened)return;const line=$('#journey-line'),box=line.getBoundingClientRect(),progress=Math.min(1,Math.max(0,(innerHeight*.72-box.top)/Math.max(1,box.height)));$('#journey-progress').style.transform=`scaleY(${progress})`;all('.journey-stop').forEach(stop=>stop.classList.toggle('in-view',stop.getBoundingClientRect().top<innerHeight*.78));}
+  function updateJourney(){journeyTick=false;if(!opened||pages[pageIndex].section.id!=='journey')return;const line=$('#journey-line'),box=line.getBoundingClientRect(),progress=Math.min(1,Math.max(0,(innerHeight*.72-box.top)/Math.max(1,box.height)));$('#journey-progress').style.transform=`scaleY(${progress})`;all('.journey-stop').forEach(stop=>stop.classList.toggle('in-view',stop.getBoundingClientRect().top<innerHeight*.78));}
   window.addEventListener('scroll',()=>{if(!journeyTick){journeyTick=true;requestAnimationFrame(updateJourney);}},{passive:true});window.addEventListener('resize',updateJourney);
   function randomId(){if(crypto.randomUUID)return crypto.randomUUID();return [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');}
   try{guestId=localStorage.getItem('wedding-guest-id')||randomId();localStorage.setItem('wedding-guest-id',guestId);$('#rsvp-name').value=localStorage.getItem('wedding-guest-name')||'';}catch{guestId=randomId();}
