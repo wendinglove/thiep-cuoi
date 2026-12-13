@@ -88,3 +88,73 @@ body.typography-custom .cover-names{line-height:1.5}
 @media(max-width:500px){.editor-group--typography>.fields-grid{grid-template-columns:minmax(0,1fr);gap:0}.editor-group--typography .editor-field:nth-child(even){margin-top:-11px;margin-bottom:22px}.editor-field>select{font-size:16px}.typography-preview{padding-inline:12px}.typography-preview-names{font-size:calc(33px * var(--type-name-scale,1))}}
 
 .export-config{width:100%;margin-top:14px;min-height:46px}.github-edit-note{font:11px/1.8 var(--sans);color:#9b7b69;margin:10px 0 0}
+
+/* Keep faces visible on the cover and closing page. */
+.hero:has(>img[src*="/photos/anh-bia.jpg"]) { min-height:max(820px,100svh); }
+.hero>img[src*="/photos/anh-bia.jpg"] { object-position:50% 12%; }
+.hero:has(>img[src*="/photos/anh-bia.jpg"]) .hero-shade { background:linear-gradient(180deg,#31081833,transparent 19%,transparent 36%,#36041285 57%,#230712e0 100%); }
+.hero:has(>img[src*="/photos/anh-bia.jpg"]) .hero-card { bottom:50px; text-shadow:0 1px 6px #31061288; }
+.hero:has(>img[src*="/photos/anh-bia.jpg"]) .hero-card>.eyebrow { color:#fff3da; }
+.closing:has(>img[src*="/photos/anh-6.jpg"]) { height:max(680px,90svh); }
+.closing>img[src*="/photos/anh-6.jpg"] { object-position:50% 20%; }
+.closing:has(>img[src*="/photos/anh-6.jpg"]) .closing-shade { background:linear-gradient(180deg,transparent 20%,#25020a24 36%,#2b0714bf 65%,#1c0816eb); }
+
+
+/* Album dọc. Hai ảnh chung một hàng, ảnh lẻ tự chiếm trọn hàng. */
+#gallery .album-grid {
+  --photo-gap: clamp(8px, 2.6vw, 11px);
+  display: flex;
+  flex-flow: row wrap;
+  gap: var(--photo-gap);
+  justify-content: center;
+  align-items: stretch;
+}
+#gallery .album-photo, #gallery .gallery-quote {
+  flex: 1 1 calc((100% - var(--photo-gap)) / 2);
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+#gallery .album-photo {
+  aspect-ratio: 2 / 3;
+  background: #faf4e8;
+  box-shadow: 0 1px 6px #71442512;
+  align-self: center;
+}
+#gallery .album-large {
+  flex-basis: 100%;
+  transform: none;
+}
+#gallery .album-photo > .album-placeholder {
+  position: absolute;
+  inset: 0;
+}
+#gallery .album-photo > img {
+  object-fit: contain;
+  object-position: center;
+  transform: none;
+}
+#gallery .album-photo::after {
+  inset: clamp(4px, 1.6vw, 8px);
+  border-color: #fff9ea99;
+}
+#gallery .album-photo:focus-visible {outline: 2px solid #9f5868; outline-offset: 2px}
+#gallery .gallery-quote {padding: clamp(8px, 3vw, 16px)}
+#gallery .gallery-quote > span {font-size: calc(clamp(25px, 7.7vw, 38px) * var(--type-scale,1)); line-height: 1.08}
+#gallery .gallery-quote > p {font-size: calc(clamp(11px, 3vw, 13px) * var(--type-scale,1)); color: #886463}
+#gallery .album-photo:not(.has-image) .frame-caption {visibility: hidden}
+#gallery .album-photo.has-image .frame-caption {background: none}
+#gallery .album-photo.has-image .album-placeholder {display: none}
+.portrait-room .portrait-image {aspect-ratio: 2 / 3}
+.portrait-room .portrait-image > img {object-fit: contain}
+#portraits .portrait-image.photo-slot > img {transform: none}
+
+/* Ảnh chưa tải xong vẫn có khung để trình duyệt tiếp tục tải khi cuộn. */
+@supports selector(:has(> img)) {
+  #gallery .album-photo:not(:has(> img[src]:not([hidden]))),
+  #gallery .album-grid:not(:has(.album-photo > img[src]:not([hidden]))),
+  body.guest-view #gallery:not(:has(.album-photo > img[src]:not([hidden]))) {display: none}
+  #gallery .album-grid:not(:has(.album-photo:not(.album-large) > img[src]:not([hidden]))) .gallery-quote {display: none}
+}
