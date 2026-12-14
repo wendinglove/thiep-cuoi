@@ -655,26 +655,28 @@
   try{guestId=localStorage.getItem('wedding-guest-id')||randomId();localStorage.setItem('wedding-guest-id',guestId);$('#rsvp-name').value=localStorage.getItem('wedding-guest-name')||'';}catch{guestId=randomId();}
   function updateQuickName(){const name=$('#rsvp-name').value.trim();$('#quick-name').textContent=name||t('Tên của bạn');$('#quick-name').title=name||t('Điền tên của bạn để gửi lời chúc');}
   $('#rsvp-name').addEventListener('input',updateQuickName);$('#quick-name').addEventListener('click',()=>{scrollToSection('rsvp');setTimeout(()=>$('#rsvp-name').focus({preventScroll:true}),350);});
-  function renderWish(item){
-    const card=document.createElement('article');card.className='wish-card';const header=document.createElement('div');header.className='wish-card-header';
-    const name=document.createElement('h3');name.textContent=item.name;const time=document.createElement('time');const timestamp=new Date(item.createdAt);time.dateTime=timestamp.toISOString();time.textContent=new Intl.DateTimeFormat(locale(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(timestamp);header.append(name,time);card.append(header);
-    if(item.message){const message=document.createElement('p');message.textContent=item.message;card.append(message);}
-    const badge=document.createElement('small');badge.textContent=item.attendance==='yes'?'♡ '+t('SẼ THAM DỰ'):item.attendance==='no'?t('HẸN DỊP KHÁC'):t('GỬI LỜI CHÚC');card.append(badge);return card;
-  }
-  let wishLoadToken=0;
-  async function loadWishes(){
-    const token=++wishLoadToken;$('#refresh-wishes').disabled=true;
-    if(!(wishesApi&&wishesApi.configured)){
-      $('#rsvp-send').disabled=true;$('#quick-send').disabled=true;$('#refresh-wishes').disabled=true;
-      $('#rsvp-status').textContent=t('Thiệp chưa mở nhận phản hồi trực tuyến. Bạn vui lòng liên hệ cô dâu/chú rể để xác nhận.');
-      const empty=document.createElement('p');empty.className='guestbook-empty';empty.textContent=t('Sổ lời chúc sẽ mở khi thiệp bắt đầu nhận phản hồi.');$('#guestbook').replaceChildren(empty);return;
+  // Guest responses are private. The public API confirms only the sender's own write.
+  function setupPrivateRsvp(){
+    const note=$('#rsvp-form .form-note');
+    if(note){
+      note.textContent=I18N&&I18N.lang==='zh'?'您的姓名、出席确认及祝福仅发送给新人，不会公开显示。':'Tên, xác nhận tham dự và lời chúc chỉ gửi riêng tới cô dâu, chú rể, không hiển thị công khai.';
+      if(!(I18N&&I18N.lang==='zh')){const en=document.createElement('span');en.lang='en';en.textContent='Your reply and wishes are private to the couple.';note.append(en);}
     }
-    try{const body=await wishesApi.list();if(!Array.isArray(body.items))throw Error();if(token!==wishLoadToken)return;
-      const book=$('#guestbook');book.replaceChildren();$('#guestbook-count').textContent=`${t('SỔ LỜI CHÚC')}${body.total?' · '+body.total:''}`;
-      if(!body.items.length){const empty=document.createElement('p');empty.className='guestbook-empty';empty.textContent=t('Tấm thiệp đang chờ lời chúc đầu tiên.\nViết cho chúng mình đôi dòng nhé ♡');book.append(empty);}
-      else body.items.forEach(item=>book.append(renderWish(item)));
-    }catch{if(token!==wishLoadToken)return;$('#guestbook').replaceChildren();const empty=document.createElement('p');empty.className='guestbook-empty';empty.textContent=t('Chưa mở được sổ lời chúc.\nBạn bấm ↻ để thử tải lại nhé.');$('#guestbook').append(empty);}
-    finally{if(token===wishLoadToken)$('#refresh-wishes').disabled=false;}
+    const book=$('#guestbook'),heading=$('#guestbook-count')?.parentElement,refresh=$('#refresh-wishes');
+    if(refresh){refresh.disabled=true;refresh.style.setProperty('display','none','important');}
+    if(guestView){if(heading)heading.style.setProperty('display','none','important');if(book){book.replaceChildren();book.style.setProperty('display','none','important');}}
+    else if(book){
+      if($('#guestbook-count'))$('#guestbook-count').textContent='SỔ LỜI CHÚC · QUẢN LÝ';
+      if(!book.querySelector('#private-wish-manager')){
+        const card=document.createElement('div');card.className='guestbook-empty';
+        const text=document.createElement('p');text.textContent='Danh sách phản hồi chỉ được xem trong Google Sheets bởi tài khoản có quyền.';
+        const link=document.createElement('a');link.id='private-wish-manager';link.href='https://docs.google.com/spreadsheets/d/1rU30d1yL23KApbk9wefSgbN1Y-a1a772KuaLh6KVcj0/edit';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Mở trang quản lý lời chúc và xác nhận ↗';link.style.cssText='display:inline-block;margin-top:12px;text-decoration:underline;font-weight:600';card.append(text,link);book.replaceChildren(card);
+      }
+    }
+    if(!(wishesApi&&wishesApi.configured)){
+      $('#rsvp-send').disabled=true;$('#quick-send').disabled=true;
+      $('#rsvp-status').textContent=t('Thiệp chưa mở nhận phản hồi trực tuyến. Bạn vui lòng liên hệ cô dâu/chú rể để xác nhận.');
+    }
   }
   async function sendWish(name,message,attendance,quick=false){
     if(busy)return;if(!(wishesApi&&wishesApi.configured)){toast(t('Thiệp chưa mở nhận phản hồi trực tuyến.'));return;}busy=true;$('#rsvp-send').disabled=true;$('#quick-send').disabled=true;$('#rsvp-status').textContent=t('Đang gửi lời chúc…');$('#rsvp-status').classList.remove('error');
@@ -683,7 +685,7 @@
       const body=await wishesApi.submit({name,message,attendance,guestId,submissionId:pendingSubmission.id});
       if(!body.saved)throw Error(t('Chưa xác nhận được lời chúc đã lưu. Bạn thử lại nhé.'));
       pendingSubmission=null;$('#rsvp-status').textContent=t('Đã lưu lời chúc và xác nhận của bạn. Cảm ơn bạn thật nhiều ♡');$('#rsvp-wish').value='';if(quick)$('#quick-wish').value='';
-      try{localStorage.setItem('wedding-guest-name',name);}catch{}updateQuickName();await loadWishes();toast(t('Đã gửi và lưu lời chúc. Cảm ơn bạn ♡'));burstHearts();
+      try{localStorage.setItem('wedding-guest-name',name);}catch{}updateQuickName();toast(t('Đã gửi và lưu lời chúc. Cảm ơn bạn ♡'));burstHearts();
     }catch(error){const message=error instanceof Error&&error.message!=='Failed to fetch'?error.message:t('Chưa kết nối được. Lời chúc vẫn được giữ để bạn gửi lại.');$('#rsvp-status').textContent=message;$('#rsvp-status').classList.add('error');toast(message);}
     finally{busy=false;$('#rsvp-send').disabled=false;$('#quick-send').disabled=false;}
   }
@@ -693,7 +695,6 @@
   $('#quick-form').addEventListener('submit',event=>{event.preventDefault();const message=$('#quick-wish').value.trim(),name=$('#rsvp-name').value.trim();if(!message)return;
     if(!name){$('#rsvp-wish').value=message;scrollToSection('rsvp');setTimeout(()=>$('#rsvp-name').focus({preventScroll:true}),350);toast(t('Cho chúng mình biết tên của bạn trước nhé.'));return;}sendWish(name,message,'wish',true);
   });
-  $('#refresh-wishes').addEventListener('click',loadWishes);
-  document.addEventListener('wedding:lang',()=>{render();updateAudio();updateQuickName();setMusicStatus(musicStatusKey);loadWishes();});
-  render();updateAudio();setInterval(updateCountdown,1000);loadWishes();
+  document.addEventListener('wedding:lang',()=>{render();updateAudio();updateQuickName();setMusicStatus(musicStatusKey);setupPrivateRsvp();});
+  render();updateAudio();setInterval(updateCountdown,1000);setupPrivateRsvp();
 })();
