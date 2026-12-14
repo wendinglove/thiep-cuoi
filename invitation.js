@@ -521,7 +521,7 @@
   function burstHearts(){if(matchMedia('(prefers-reduced-motion: reduce)').matches){toast(t('Gửi đến hai bạn một trái tim yêu thương ♡'));return;}for(let i=0;i<9;i++){const heart=document.createElement('span');heart.textContent=i%2?'♡':'♥';heart.style.setProperty('--heart-x',`${Math.round((Math.random()-.5)*380)}px`);heart.style.setProperty('--heart-rotation',`${Math.round((Math.random()-.5)*80)}deg`);heart.style.animationDelay=`${i*.07}s`;heart.style.fontSize=`${19+Math.round(Math.random()*15)}px`;$('#heart-bursts').append(heart);setTimeout(()=>heart.remove(),3300);}}
   $('#heart-button').addEventListener('click',burstHearts);$('#more-hearts').addEventListener('click',burstHearts);
   $('#open-invitation').addEventListener('click',()=>{
-    if(opened)return;opened=true;$('#open-invitation').disabled=true;$('#museum').inert=false;document.body.classList.remove('is-closed');$('#entrance').classList.add('opening');window.scrollTo({top:0,behavior:'instant'});
+    if(opened)return;opened=true;startWishes();$('#open-invitation').disabled=true;$('#museum').inert=false;document.body.classList.remove('is-closed');$('#entrance').classList.add('opening');window.scrollTo({top:0,behavior:'instant'});
     if(!reduced.matches)playAudio();
     const delay=reduced.matches?0:1120;
     setTimeout(()=>{$('#entrance').hidden=true;$('#museum').focus({preventScroll:true});startPages();},delay);
@@ -655,13 +655,46 @@
   try{guestId=localStorage.getItem('wedding-guest-id')||randomId();localStorage.setItem('wedding-guest-id',guestId);$('#rsvp-name').value=localStorage.getItem('wedding-guest-name')||'';}catch{guestId=randomId();}
   function updateQuickName(){const name=$('#rsvp-name').value.trim();$('#quick-name').textContent=name||t('Tên của bạn');$('#quick-name').title=name||t('Điền tên của bạn để gửi lời chúc');}
   $('#rsvp-name').addEventListener('input',updateQuickName);$('#quick-name').addEventListener('click',()=>{scrollToSection('rsvp');setTimeout(()=>$('#rsvp-name').focus({preventScroll:true}),350);});
-  // Guest responses are private. The public API confirms only the sender's own write.
+  const wc=(vi,zh)=>I18N?.lang==='zh'?zh:vi;
+  const bubble=document.createElement('aside');bubble.id='wish-float';
+  bubble.style.cssText='position:fixed;bottom:calc(94px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(345px,88vw);box-sizing:border-box;background:rgba(255,252,248,.96);border:1px solid #ecd5cc;border-radius:19px;padding:13px 39px 13px 16px;box-shadow:0 6px 25px #46252124;z-index:120;display:none;text-align:left;color:#482e32;font:14px/1.45 system-ui;overflow-wrap:anywhere';
+  bubble.innerHTML='<button type="button" style="position:absolute;right:4px;top:3px;border:none;background:none;color:#85545a;font-size:21px;width:34px;height:34px;cursor:pointer">×</button><div style="color:#943953;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div style="margin-top:4px;max-height:5.8em;overflow:auto;white-space:pre-wrap"></div>';
+  document.body.append(bubble);
+  let messages=[],cursor=0,muted=false,reading=false,serial=0,hideTimer;
+  function dismiss(){bubble.style.display='none';clearTimeout(hideTimer)}
+  bubble.firstChild.onclick=()=>{muted=true;dismiss()};
+  document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,select'))dismiss()});
+  function showNext(){
+    if(!opened||!messages.length||muted||document.hidden||document.querySelector('dialog[open],input:focus,textarea:focus,select:focus')||busy)return;
+    const w=messages[cursor++%messages.length];const secs=Math.max(0,(Date.now()-w.createdAt)/1000);
+    const unit=secs<3600?'minute':secs<86400?'hour':'day';
+    const age=secs<60?wc('Vừa xong','刚刚'):new Intl.RelativeTimeFormat(locale()).format(-Math.floor(secs/({minute:60,hour:3600,day:86400}[unit])),unit);
+    bubble.firstChild.setAttribute('aria-label',wc('Ẩn lời chúc','隐藏祝福'));
+    bubble.children[1].textContent='♡ '+w.name+' · '+age;bubble.lastChild.textContent=w.message;bubble.lastChild.scrollTop=0;
+    bubble.style.display='block';if(!reduced.matches)bubble.animate([{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:400});
+    clearTimeout(hideTimer);hideTimer=setTimeout(dismiss,8000);
+  }
+  function getWishes(){
+    if(reading||muted||!opened||document.hidden||!wishesApi?.configured)return;
+    reading=true;const cb='__wedding_jsonp_'+Date.now()+'_'+(++serial+500000),tag=document.createElement('script');
+    const url=new URL(window.WEDDING_CONNECTION.googleSheetsUrl);url.searchParams.set('action','wishes');url.searchParams.set('callback',cb);
+    function finish(){clearTimeout(timer);tag.remove();delete window[cb];reading=false}
+    const timer=setTimeout(finish,15000);tag.onerror=finish;
+    window[cb]=body=>{finish();if(!body?.ok||!Array.isArray(body.items))return;
+      const first=messages[0]?.createdAt;messages=body.items.filter(w=>w&&typeof w.name==='string'&&typeof w.message==='string'&&Number.isFinite(w.createdAt));
+      if(!messages.length)dismiss();else if(first!==messages[0].createdAt){cursor=0;showNext()}
+    };tag.src=url.href;document.head.append(tag);
+  }
+  function startWishes(){setTimeout(getWishes,1300);setInterval(getWishes,45000);setInterval(()=>{if(bubble.style.display==='none')showNext()},11000)}
+  function chooseAudience(name){return new Promise(resolve=>{
+    const dialog=document.createElement('dialog');dialog.style.cssText='margin:auto;padding:24px;border:0;border-radius:22px;width:min(355px,90vw);box-sizing:border-box;color:#482e32;background:#fffaf5;text-align:center;box-shadow:0 12px 48px #34232240;font:15px/1.5 system-ui';
+    const txt=document.createElement('p');txt.style.cssText='margin:0 0 16px;overflow-wrap:anywhere';txt.textContent=wc('Hiện tên “'+name+'” và lời chúc cho mọi người trên thiệp? Lựa chọn tham dự luôn được giữ riêng.','是否在请柬上公开显示“'+name+'”和祝福？出席选择始终保密。');dialog.append(txt);
+    for(const [value,label] of [['public',wc('Gửi công khai','公开发送')],['private',wc('Chỉ gửi cô dâu chú rể','仅发给新人')],['cancel',wc('Quay lại','返回')]]){const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.style.cssText='cursor:pointer;display:block;width:100%;border:0;border-radius:22px;padding:11px;margin-top:7px;font:inherit;background:'+(value==='public'?'#953b56;color:white':value==='private'?'#f5e6e6;color:#7d2943':'transparent;color:#755');btn.onclick=()=>dialog.close(value);dialog.append(btn)}
+    dialog.onclose=()=>{const v=dialog.returnValue;dialog.remove();resolve(v)};document.body.append(dialog);dialog.showModal();
+  })}
   function setupPrivateRsvp(){
     const note=$('#rsvp-form .form-note');
-    if(note){
-      note.textContent=I18N&&I18N.lang==='zh'?'您的姓名、出席确认及祝福仅发送给新人，不会公开显示。':'Tên, xác nhận tham dự và lời chúc chỉ gửi riêng tới cô dâu, chú rể, không hiển thị công khai.';
-      if(!(I18N&&I18N.lang==='zh')){const en=document.createElement('span');en.lang='en';en.textContent='Your reply and wishes are private to the couple.';note.append(en);}
-    }
+    if(note)note.textContent=wc('Bạn có thể gửi lời chúc công khai hoặc riêng tư. Xác nhận tham dự luôn được giữ riêng.','祝福可选择公开或仅发给新人，出席确认始终保密。');
     const book=$('#guestbook'),heading=$('#guestbook-count')?.parentElement,refresh=$('#refresh-wishes');
     if(refresh){refresh.disabled=true;refresh.style.setProperty('display','none','important');}
     if(guestView){if(heading)heading.style.setProperty('display','none','important');if(book){book.replaceChildren();book.style.setProperty('display','none','important');}}
@@ -679,12 +712,15 @@
     }
   }
   async function sendWish(name,message,attendance,quick=false){
-    if(busy)return;if(!(wishesApi&&wishesApi.configured)){toast(t('Thiệp chưa mở nhận phản hồi trực tuyến.'));return;}busy=true;$('#rsvp-send').disabled=true;$('#quick-send').disabled=true;$('#rsvp-status').textContent=t('Đang gửi lời chúc…');$('#rsvp-status').classList.remove('error');
-    const fingerprint=JSON.stringify([name,message,attendance]);if(!pendingSubmission||pendingSubmission.fingerprint!==fingerprint)pendingSubmission={fingerprint,id:randomId()};
+    if(busy)return;if(!(wishesApi&&wishesApi.configured)){toast(t('Thiệp chưa mở nhận phản hồi trực tuyến.'));return;}busy=true;dismiss();
+    const choice=message?await chooseAudience(name):'private';
+    if(!['public','private'].includes(choice)){busy=false;return}
+    const publicWish=choice==='public';$('#rsvp-send').disabled=true;$('#quick-send').disabled=true;$('#rsvp-status').textContent=t('Đang gửi lời chúc…');$('#rsvp-status').classList.remove('error');
+    const fingerprint=JSON.stringify([name,message,attendance,publicWish]);if(!pendingSubmission||pendingSubmission.fingerprint!==fingerprint)pendingSubmission={fingerprint,id:randomId()};
     try{
-      const body=await wishesApi.submit({name,message,attendance,guestId,submissionId:pendingSubmission.id});
+      const body=await wishesApi.submit({name,message,attendance,publicWish,guestId,submissionId:pendingSubmission.id});
       if(!body.saved)throw Error(t('Chưa xác nhận được lời chúc đã lưu. Bạn thử lại nhé.'));
-      pendingSubmission=null;$('#rsvp-status').textContent=t('Đã lưu lời chúc và xác nhận của bạn. Cảm ơn bạn thật nhiều ♡');$('#rsvp-wish').value='';if(quick)$('#quick-wish').value='';
+      if(publicWish)setTimeout(getWishes,4000);pendingSubmission=null;$('#rsvp-status').textContent=t('Đã lưu lời chúc và xác nhận của bạn. Cảm ơn bạn thật nhiều ♡');$('#rsvp-wish').value='';if(quick)$('#quick-wish').value='';
       try{localStorage.setItem('wedding-guest-name',name);}catch{}updateQuickName();toast(t('Đã gửi và lưu lời chúc. Cảm ơn bạn ♡'));burstHearts();
     }catch(error){const message=error instanceof Error&&error.message!=='Failed to fetch'?error.message:t('Chưa kết nối được. Lời chúc vẫn được giữ để bạn gửi lại.');$('#rsvp-status').textContent=message;$('#rsvp-status').classList.add('error');toast(message);}
     finally{busy=false;$('#rsvp-send').disabled=false;$('#quick-send').disabled=false;}
