@@ -53,13 +53,9 @@
     for(const entry of entries){
       if(entry.isIntersecting&&!entry.target.closest('[hidden],[inert]'))reveal(entry.target);
     }
-  },{threshold:0,rootMargin:'0px 0px -10px 0px'});
-  const pageElements=new Map();
+  },{threshold:0,rootMargin:'0px 0px 35px 0px'});
   for(const el of revealElements){
     el.classList.add('motion-reveal');
-    const panel=el.closest('.wedding-page');
-    if(!pageElements.has(panel))pageElements.set(panel,[]);
-    pageElements.get(panel).push(el);
     const pair=el.closest('.portrait-frame,.album-photo,.gallery-quote,.gift-card');
     if(pair){
       const siblings=[...pair.parentElement.children].filter(item=>!item.hidden);
@@ -67,24 +63,11 @@
     }
     revealObserver.observe(el);
   }
-  // Rerun each sequence only on page re-entry. Scrolling back never hides lines.
-  const pageObserver=new MutationObserver(records=>{
-    for(const {target:panel} of records){
-      if(!panel.hidden)continue;
-      for(const el of pageElements.get(panel)||[]){
-        el.classList.remove('is-revealed');
-        revealObserver.observe(el);
-      }
-    }
-  });
-  for(const panel of pageElements.keys()){
-    if(panel)pageObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
-  }
   function revealVisible(){
     for(const el of revealElements){
       if(el.closest('[hidden],[inert]')||el.classList.contains('is-revealed'))continue;
       const box=el.getBoundingClientRect();
-      if(box.bottom>0&&box.top<innerHeight-10)reveal(el);
+      if(box.bottom>0&&box.top<innerHeight+35)reveal(el);
     }
   }
   function syncOpening(){
@@ -94,7 +77,7 @@
   if(entrance)new MutationObserver(syncOpening).observe(entrance,{attributes:true,attributeFilter:['hidden']});
   document.body.classList.add('motion-ready');
   if(invitationOpen)revealVisible();
-  reducedMotion.addEventListener('change',()=>{if(invitationOpen)revealVisible();});
+  reducedMotion.addEventListener?.('change',()=>{if(invitationOpen)revealVisible();});
 
   // Only changed, visible countdown digits move; numbers and dates stay intact.
   const digits=all('.countdown b'),lastValues=new Map(digits.map(digit=>[digit,digit.textContent]));

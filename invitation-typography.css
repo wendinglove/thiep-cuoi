@@ -192,8 +192,14 @@ body.typography-custom .cover-names{line-height:1.5}
 .slide-heading button {justify-self:end}
 .slide-count {font:400 13px/1.4 'Be Vietnam Pro',sans-serif;white-space:nowrap;color:#f2d5b5;font-variant-numeric:tabular-nums}
 .slide-signature {font:400 clamp(23px,6vw,32px)/1.4 'Great Vibes',serif;text-align:center;white-space:nowrap;min-width:0}
-#slide-stage {position:relative;isolation:isolate;aspect-ratio:2 / 3;width:100%;overflow:hidden;touch-action:pinch-zoom;user-select:none;box-shadow:0 10px 32px #09020450}
-#slide-stage img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#slide-stage {position:relative;isolation:isolate;aspect-ratio:2 / 3;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y pinch-zoom;user-select:none;box-shadow:0 10px 32px #09020450}
+#slide-stage img {width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#slide-stage::-webkit-scrollbar{display:none}
+#slide-stage:focus-visible{outline:1px solid #edd1a0}
+#slide-stage.dragging,#museum.dragging {user-select:none;cursor:grabbing}
+#lightbox button:disabled {opacity:.38;cursor:default}
+#slide-stage {height:min(calc(94vw * 1.5),var(--slide-height))}
+#journey-progress{transition:none}
 .slide-controls {height:var(--foot);display:flex;gap:clamp(18px,7vw,42px);align-items:center;justify-content:center}
 #lightbox #slide-play {border:1px solid #dfbd97bf;color:#ffe5c5}
 #lightbox #slide-play svg {width:18px;height:18px;stroke:none;fill:currentColor}
@@ -208,44 +214,38 @@ body.typography-custom .cover-names{line-height:1.5}
   #gallery .album-photo,#gallery .album-photo::after,#gallery #album-start {transition:none;translate:none!important}
 }
 
-/* Ten vertical pages. Longer sections scroll naturally before the next turn. */
-body.has-pages {
-  --inv-height:100vh;
-  height:var(--inv-height);
-  overflow:hidden;
-  overscroll-behavior:none;
+/* One unbroken document. The viewport owns all scrolling until a dialog opens. */
+html {scroll-behavior:auto;overscroll-behavior-x:none;scrollbar-gutter:stable}
+body.continuous {--inv-height:100vh}
+@supports(height:100svh){body.continuous {--inv-height:100svh}}
+.continuous #museum {
+  isolation:isolate;
+  overflow:clip;
+  touch-action:pan-y pinch-zoom;
+  background-color:#fbf6e9;
+  background-image:linear-gradient(#fffdf530,#fffdf530),url('./assets/lotus-paper.webp');
+  background-size:auto,320% auto;
+  background-position:center,center top;
 }
-@supports (height:100dvh){body.has-pages {--inv-height:100dvh}}
-.has-pages #museum {height:var(--inv-height);overscroll-behavior-x:none;touch-action:pan-y pinch-zoom;isolation:isolate}
-.wedding-page {
-  position:absolute;inset:0;
-  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
-  background:#fcf6e8;
-  scroll-padding-block:54px 75px;
-  scrollbar-width:thin;scrollbar-color:#b891633f transparent;
-  -webkit-overflow-scrolling:touch;
-}
-.wedding-page[hidden]{display:none!important}
-.wedding-page:focus {outline:none}
-.wedding-page>.room{min-height:100%;padding-top:max(68px, calc(50px + env(safe-area-inset-top)))}
-.wedding-page>.room>.room-divider {margin-top:32px}
-.has-pages #hero {height:100%;min-height:555px;max-height:none;overflow:hidden}
-.has-pages #hero .hero-image {object-position:50% 29%}
-.has-pages #hero .hero-shade {background:linear-gradient(180deg,#30151414,transparent 24%,#2e131500 37%,#30101488 70%,#1e080ee0)}
-.has-pages #hero .hero-top{top:max(21px,env(safe-area-inset-top))}
-.has-pages #hero .hero-card{padding-inline:18px}
-.has-pages #hero .hero-card h1{font-size:calc(clamp(38px,min(12vw,7svh),62px) * var(--type-scale,1));line-height:1.18}
-.has-pages #hero .hero-card h1 i{font-size:.50em;margin:0 auto .15em}
-.has-pages .hero-card>.date-chip{margin-bottom:12px;font-size:11px}
-.has-pages .hero-card>.eyebrow{margin-bottom:7px}
-.has-pages #hero .hero-quote{margin-top:12px;line-height:1.5}
-.has-pages #hero .hero-english{margin-top:7px}
-.has-pages .scroll-cue {display:none}
-.has-pages #closing{height:100%;min-height:680px;overflow:hidden}
-.has-pages .closing-shade{background:linear-gradient(180deg,transparent 15%,#2610151c 38%,#280b11ce 77%,#250c12ed)}
-.has-pages #closing>img{object-position:50% 32%}
-.has-pages footer{padding-bottom:28px}
-.has-pages .hero-image,.has-pages #closing>img,.has-pages .album-photo>img {user-select:none;-webkit-user-drag:none}
+.continuous #museum>.room {background:transparent;padding-block:58px 38px}
+.continuous #museum>.room>.room-divider {margin-top:30px}
+.continuous #museum>#lobby {padding-top:58px}
+.continuous #hero {height:var(--inv-height);min-height:555px;max-height:none;overflow:hidden}
+.continuous #hero .hero-image {object-position:50% 29%}
+.continuous #hero .hero-shade {background:linear-gradient(180deg,#30151414,transparent 24%,#2e131500 37%,#30101488 70%,#1e080ee0)}
+.continuous #hero .hero-top{top:max(21px,env(safe-area-inset-top))}
+.continuous #hero .hero-card{padding-inline:18px}
+.continuous #hero .hero-card h1{font-size:calc(clamp(38px,min(12vw,7svh),62px) * var(--type-scale,1));line-height:1.18}
+.continuous #hero .hero-card h1 i{font-size:.50em;margin:0 auto .15em}
+.continuous .hero-card>.date-chip{margin-bottom:12px;font-size:11px}
+.continuous .hero-card>.eyebrow{margin-bottom:7px}
+.continuous #hero .hero-quote{margin-top:12px;line-height:1.5}
+.continuous #hero .hero-english{margin-top:7px}
+.continuous .scroll-cue {display:none}
+.continuous #closing{height:var(--inv-height);min-height:680px;overflow:hidden}
+.continuous .closing-shade{background:linear-gradient(180deg,transparent 15%,#2610151c 38%,#280b11ce 77%,#250c12ed)}
+.continuous #closing>img{object-position:50% 32%}
+.continuous .hero-image,.continuous #closing>img,.continuous .album-photo>img {user-select:none;-webkit-user-drag:none}
 /* Nút đĩa than. Các rãnh quay độc lập, biểu tượng ở giữa luôn thẳng. */
 #page-auto {
   position:fixed;z-index:24;
@@ -285,36 +285,36 @@ body.has-pages {
   #page-auto .disc-grooves{animation:none}
   #page-auto{transition:none}
 }
-.has-pages .desktop-edit{z-index:19}
-.has-pages #rsvp input[type=text],.has-pages #rsvp input:not([type]),.has-pages #rsvp textarea{font-size:16px}
-.has-pages #hero .hero-card {bottom:max(58px,calc(43px + env(safe-area-inset-bottom)))}
-.has-pages .closing-copy {bottom:56px}
-.has-pages .closing-copy h2{font-size:clamp(50px,min(17vw,9vh),80px)}
-.has-pages .closing-copy>p[data-couple] {font-size:clamp(23px,6vw,32px)}
+.continuous .desktop-edit{z-index:19}
+.continuous #rsvp input[type=text],.continuous #rsvp input:not([type]),.continuous #rsvp textarea{font-size:16px}
+.continuous #hero .hero-card {bottom:max(58px,calc(43px + env(safe-area-inset-bottom)))}
+.continuous .closing-copy {bottom:56px}
+.continuous .closing-copy h2{font-size:clamp(50px,min(17vw,9vh),80px)}
+.continuous .closing-copy>p[data-couple] {font-size:clamp(23px,6vw,32px)}
 
 @media(max-width:800px){
-  .has-pages .desktop-edit {top:calc(14px + env(safe-area-inset-top));right:12px;min-height:34px}
-  .has-pages #hero .hero-top {top:calc(67px + env(safe-area-inset-top))}
+  .continuous .desktop-edit {top:calc(14px + env(safe-area-inset-top));right:12px;min-height:34px}
+  .continuous #hero .hero-top {top:calc(67px + env(safe-area-inset-top))}
 }
 @media(max-height:760px){
-  body.has-pages.typography-custom .entrance-content{max-height:calc(100dvh - 104px);padding:6px 14px}
-  body.has-pages.typography-custom .entrance:not(.opening) .entrance-content{transform:none}
-  .has-pages .couple-illustration{width:clamp(85px,17svh,132px)}
-  body.has-pages.typography-custom .cover-names{font-size:clamp(34px,7svh,48px);line-height:1.28}
-  .has-pages .cover-mini-date{margin:7px 0 2px}
-  .has-pages .cover-wedding{margin:5px 0 8px}
-  .has-pages .cover-date{margin:5px auto 8px}
-  .has-pages .cover-party{font-size:13px;line-height:1.5;margin:0 auto 12px}
-  .has-pages .cover-note{margin-top:10px}
-  .has-pages #hero .hero-card h1 {font-size:calc(min(10.5vw,42px) * var(--type-scale,1))}
-  .has-pages #hero .hero-card>.date-chip{margin-bottom:8px}
-  .has-pages #hero .hero-quote,.has-pages #hero .hero-english{font-size:14px;line-height:1.38}
+  body.continuous.typography-custom .entrance-content{max-height:calc(100dvh - 104px);padding:6px 14px}
+  body.continuous.typography-custom .entrance:not(.opening) .entrance-content{transform:none}
+  .continuous .couple-illustration{width:clamp(85px,17svh,132px)}
+  body.continuous.typography-custom .cover-names{font-size:clamp(34px,7svh,48px);line-height:1.28}
+  .continuous .cover-mini-date{margin:7px 0 2px}
+  .continuous .cover-wedding{margin:5px 0 8px}
+  .continuous .cover-date{margin:5px auto 8px}
+  .continuous .cover-party{font-size:13px;line-height:1.5;margin:0 auto 12px}
+  .continuous .cover-note{margin-top:10px}
+  .continuous #hero .hero-card h1 {font-size:calc(min(10.5vw,42px) * var(--type-scale,1))}
+  .continuous #hero .hero-card>.date-chip{margin-bottom:8px}
+  .continuous #hero .hero-quote,.continuous #hero .hero-english{font-size:14px;line-height:1.38}
 }
 @media(max-height:610px){
-  .has-pages .cover-note,.has-pages .entrance-footer{display:none}
-  .has-pages #hero .hero-card h1{font-size:min(10vw,34px)}
+  .continuous .cover-note,.continuous .entrance-footer{display:none}
+  .continuous #hero .hero-card h1{font-size:min(10vw,34px)}
 }
 /* Keep quick wishes in the guestbook instead of over the page. */
-.has-pages #rsvp .quick-bar{position:static;width:100%;transform:none;border:1px solid #e6d8bc;border-radius:22px;margin-top:14px;padding:8px;box-shadow:none}
-.has-pages #quick-form input{font-size:16px}
-.has-pages #rsvp {padding-bottom:calc(65px + env(safe-area-inset-bottom))}
+.continuous #rsvp .quick-bar{position:static;width:100%;transform:none;border:1px solid #e6d8bc;border-radius:22px;margin-top:14px;padding:8px;box-shadow:none}
+.continuous #quick-form input{font-size:16px}
+.continuous footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}

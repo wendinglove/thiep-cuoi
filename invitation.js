@@ -297,7 +297,7 @@
     if(!restoreArmed){restoreArmed=true;button.textContent='Bấm lần nữa để bỏ chỉnh sửa trên trình duyệt';clearTimeout(restoreTimer);restoreTimer=setTimeout(()=>{restoreArmed=false;button.textContent='Khôi phục cấu hình từ GitHub';},5000);return;}
     clearTimeout(restoreTimer);restoreArmed=false;button.textContent='Khôi phục cấu hình từ GitHub';data={...siteDefaults};try{localStorage.removeItem(STORAGE);}catch{}history.replaceState(null,'',location.pathname+location.search);render();for(const f of fields)editorForm.elements[f.name].value=siteDefaults[f.name];previewTypography();toast('Đã khôi phục nội dung đang lưu trên GitHub. Sổ lời chúc vẫn được giữ nguyên.');
   });
-  // One control runs both the page sequence and the music.
+  // One control runs both the invitation and its soundtrack.
   const music=$('#wedding-audio'),musicStatus=$('#music-status');
   let musicAttempt=0, musicStatusKey='Nhạc sẽ tự phát khi bạn chạm mở thiệp.';
   function updateAudio(){
@@ -326,251 +326,198 @@
   music.addEventListener('playing',()=>setMusicStatus('Đang nghe Ngày về anh cưới em ♡'));
   music.addEventListener('pause',updateAudio);
   music.addEventListener('error',()=>setMusicStatus('Nhạc chưa phát được. Chạm đĩa nhạc để thử lại.'));
-  // Keep one full page in view. Each page keeps native vertical scrolling.
+  // Use the browser's own continuous scroll surface. Never capture a finger,
+  // intercept a wheel, or round an automatic scroll to a section boundary.
   const book=$('#museum'), disc=$('#page-auto');
-  const pages=Array.from(book.querySelectorAll(':scope > section')).map((section,i)=>{
-    const panel=document.createElement('div');
-    panel.className='wedding-page';
-    panel.tabIndex=-1;
-    panel.hidden=i!==0;
-    panel.inert=i!==0;
-    panel.setAttribute('role','region');
-    section.before(panel);
-    panel.append(section);
-    if(section.id==='closing')panel.append(book.querySelector('footer'));
-    return {panel,section};
-  });
-  const names=['Trang bìa','Lời mời','Ngày cưới','Đôi mình','Lễ hai nhà','Chuyện tình','Album cưới','Xác nhận','Quà cưới','Cảm ơn'];
-  let pageIndex=0, pageTimer=0, autoPage=false, scrollFrame=0;
-  let gesture=null, blockClickUntil=0, lastTurn=0, wheelSum=0, wheelAt=0;
-  let holding=false, atEnd=false;
-  // Ease only the start and end of a reading pass, keeping body copy at a steady speed.
-  function readProgress(x,ramp){
-    if(x<ramp)return x*x/(2*ramp*(1-ramp));
-    if(x>1-ramp)return 1-(1-x)*(1-x)/(2*ramp*(1-ramp));
-    return (x-ramp/2)/(1-ramp);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function createReader(root,canRun,pixelsPerSecond,onEnd){
+    const main=root===document.scrollingElement;
+    const surface=main?window:root;
+    let frame=0,waiting=0,backup=0,last=0,lastFrame=0,y=0,speed=0,manual=false,held=false;
+    function stop(){
+      cancelAnimationFrame(frame);
+      clearTimeout(waiting);
+      clearTimeout(backup);
+      frame=waiting=backup=last=speed=0;
+      manual=false;
+    }
+    function update(time){
+      if(!canRun()||held||document.hidden){stop();return false;}
+      const top=root.scrollTop;
+      const limit=root.scrollHeight-root.clientHeight;
+      if(limit-top<=1){
+        root.scrollTop=limit;
+        stop();
+        onEnd();
+        return false;
+      }
+      // Accumulate fractional pixels even on displays that round scrollTop.
+      // If the browser moved independently, continue at the new position.
+      if(!last||Math.abs(top-y)>1.25)y=top;
+      const dt=last?Math.min(.1,Math.max(0,(time-last)/1000)):0;
+      last=time;
+      speed=Math.min(1,speed+dt*2);
+      y=Math.min(limit,y+pixelsPerSecond()*dt*speed);
+      if(dt)root.scrollTop=y;
+      return true;
+    }
+    function tick(){
+      frame=0;
+      lastFrame=performance.now();
+      if(update(lastFrame))frame=requestAnimationFrame(tick);
+    }
+    // In a throttled WebView even a visible page can receive very few frames.
+    // Keep one outstanding frame and step by elapsed time only while it is late.
+    function checkFrames(){
+      const now=performance.now();
+      const late=now-lastFrame>65;
+      if(late&&!update(now))return;
+      backup=setTimeout(checkFrames,late?16:Math.max(16,70-(now-lastFrame)));
+    }
+    function start(){
+      stop();
+      if(!canRun()||held||document.hidden)return;
+      last=lastFrame=performance.now();
+      y=root.scrollTop;
+      frame=requestAnimationFrame(tick);
+      backup=setTimeout(checkFrames,84);
+    }
+    function coast(){
+      stop();
+      if(held||!canRun()||document.hidden)return;
+      manual=true;
+      // Wait only for a manual gesture to finish, including iOS momentum.
+      waiting=setTimeout(start,210);
+    }
+    const passive={passive:true};
+    const relevant=e=>!main||(!e.target.closest?.('dialog,#page-auto,#open-invitation'));
+    function hold(e){
+      if(!relevant(e))return;
+      held=true;stop();
+    }
+    function release(){
+      if(!held)return;
+      held=false;coast();
+    }
+    // A browser may cancel a pointer as soon as native touch scrolling begins.
+    // Follow touchend instead so a held finger always has control.
+    surface.addEventListener('touchstart',hold,passive);
+    window.addEventListener('touchend',e=>{if(!e.touches.length)release();},passive);
+    window.addEventListener('touchcancel',release,passive);
+    surface.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')hold(e);},passive);
+    window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')release();},passive);
+    window.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')release();},passive);
+    surface.addEventListener('wheel',e=>{if(relevant(e)&&e.deltaY)coast();},passive);
+    surface.addEventListener('scroll',()=>{if(manual)coast();},passive);
+    document.addEventListener('visibilitychange',()=>{
+      held=false;
+      if(document.hidden)stop();else start();
+    });
+    // Mouse drag is optional on desktop. Touch and trackpad stay entirely native.
+    let drag=null,ignoreClickUntil=0;
+    const host=main?book:root;
+    host.addEventListener('pointerdown',e=>{
+      if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('textarea,input,select,button:not(.photo-slot),a,[contenteditable]'))return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,top:root.scrollTop,started:false};
+    });
+    window.addEventListener('pointermove',e=>{
+      if(!drag||drag.id!==e.pointerId||!(e.buttons&1))return;
+      const dy=e.clientY-drag.y;
+      if(!drag.started){
+        if(Math.abs(dy)<8||Math.abs(dy)<Math.abs(e.clientX-drag.x))return;
+        drag.started=true;
+        host.setPointerCapture?.(drag.id);
+        host.classList.add('dragging');
+        window.getSelection()?.removeAllRanges();
+      }
+      root.scrollTop=drag.top-dy;
+    });
+    function finishDrag(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      if(drag.started)ignoreClickUntil=performance.now()+160;
+      host.classList.remove('dragging');
+      drag=null;
+    }
+    window.addEventListener('pointerup',finishDrag);
+    window.addEventListener('pointercancel',finishDrag);
+    host.addEventListener('click',e=>{
+      if(e.detail&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopPropagation();}
+    },true);
+    host.addEventListener('dragstart',e=>{if(e.target.matches('img'))e.preventDefault();});
+    return {start,stop,coast};
   }
+
+  let autoPage=false, atEnd=false;
+  const sheet=document.scrollingElement;
+  const invitation=createReader(sheet,()=>opened&&autoPage&&!$('dialog[open]'),
+    ()=>42,()=>{atEnd=true;setAutoPage(false);});
   function refreshNav(){
-    for(const [i,p] of pages.entries())p.panel.setAttribute('aria-label',t(names[i]));
     const title=t(autoPage?'Tạm dừng thiệp và nhạc':atEnd?'Xem lại thiệp và nhạc':'Chạy tiếp thiệp và nhạc');
     disc.classList.toggle('is-running',autoPage);
     disc.setAttribute('aria-label',title);
     disc.title=title;
   }
-  function stopScroll(){
-    cancelAnimationFrame(scrollFrame);scrollFrame=0;
-    clearTimeout(pageTimer);
-  }
   function setAutoPage(value){
     autoPage=value;
-    stopScroll();
     refreshNav();
-    if(value){playAudio();queuePage();}
-    else pauseAudio();
+    if(value){playAudio();invitation.start();}
+    else{invitation.stop();pauseAudio();}
   }
   function pausePages(){if(autoPage)setAutoPage(false);}
-  function queuePage(){
-    stopScroll();
-    if(!autoPage||holding||document.hidden||!opened||$('dialog[open]'))return;
-    const current=pages[pageIndex], panel=current.panel;
-    const end=panel.scrollHeight-panel.clientHeight;
-    const distance=end-panel.scrollTop;
-    if(distance<12){
-      const next=pages.findIndex((p,i)=>i>pageIndex&&!p.section.hidden);
-      if(next<0){pageTimer=setTimeout(()=>{atEnd=true;setAutoPage(false);},6500);return;}
-      pageTimer=setTimeout(()=>goToPage(next,true),6500);
-      return;
-    }
-    // Give long pages enough time to read every photo, date and address.
-    pageTimer=setTimeout(()=>{
-      if(reduced.matches){
-        panel.scrollTop+=panel.clientHeight*.8;
-        pageTimer=setTimeout(queuePage,3000);
-        return;
-      }
-      const start=performance.now(), from=panel.scrollTop, duration=Math.max(1450,distance/42*1000+600);
-      const ramp=Math.min(.24,600/duration);
-      function readPage(now){
-        if(!autoPage||current!==pages[pageIndex])return;
-        const fraction=Math.max(0,Math.min(1,(now-start)/duration));
-        panel.scrollTop=from+distance*readProgress(fraction,ramp);
-        if(fraction<1)scrollFrame=requestAnimationFrame(readPage);
-        else queuePage();
-      }
-      scrollFrame=requestAnimationFrame(readPage);
-    },3600);
-  }
-  function goToPage(target,automatic=false,fromBottom=false){
-    stopScroll();
-    atEnd=false;
-    const to=pages[target],from=pages[pageIndex];
-    if(!to||to.section.hidden){queuePage();return;}
-    if(target===pageIndex){to.panel.scrollTop=0;refreshNav();queuePage();return;}
-    const direction=Math.sign(target-pageIndex);
-    pageIndex=target;
-    lastTurn=performance.now();
-    wheelSum=0;
-    const moveFocus=from.panel.contains(document.activeElement);
-    for(const {panel} of pages){
-      panel.getAnimations?.().forEach(a=>a.cancel());
-      panel.inert=panel!==to.panel;
-      const hide=panel!==to.panel&&panel!==from.panel;
-      if(panel.hidden!==hide)panel.hidden=hide;
-    }
-    to.panel.style.setProperty('--entry-offset',direction*18+'px');
-    to.panel.scrollTop=fromBottom?to.panel.scrollHeight:0;
-    to.panel.style.zIndex='2';
-    from.panel.style.zIndex='1';
-    refreshNav();
-    if(moveFocus||!automatic)to.panel.focus({preventScroll:true});
-    if(!reduced.matches&&to.panel.animate){
-      // The new sheet travels vertically over the previous page. Keep text crisp.
-      const ease={duration:automatic?1100:720,easing:'cubic-bezier(.24,.72,.18,1)'};
-      const exit=from.panel.animate([
-        {transform:'translateY(0)',opacity:1},
-        {transform:'translateY('+(-direction*20)+'%)',opacity:.55}
-      ],{...ease,fill:'forwards'});
-      const enter=to.panel.animate([
-        {transform:'translateY('+(direction*100)+'%)'},
-        {transform:'translateY(0)'}
-      ],ease);
-      enter.onfinish=()=>{
-        if(pages[pageIndex]===to){from.panel.hidden=true;exit.cancel();updateJourney();}
-      };
-    }else from.panel.hidden=true;
-    if(to.section.id==='hero')scheduleNameFit();
-    if(to.section.id==='journey')requestAnimationFrame(updateJourney);
-    queuePage();
-  }
-  function pageStep(direction,bottom=false){
-    let i=pageIndex+direction;
-    while(pages[i]&&pages[i].section.hidden)i+=direction;
-    if(pages[i])goToPage(i,false,bottom);
-  }
   function scrollToSection(id){
     const el=document.getElementById(id);
-    const n=pages.findIndex(p=>p.section.contains(el));
-    if(n<0)return;
-    goToPage(n);
-    if(el!==pages[n].section)el.scrollIntoView({block:'start',behavior:'instant'});
+    if(!el)return;
+    invitation.coast();
+    el.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
   }
   function startPages(){
     disc.hidden=false;
-    setAutoPage(!reduced.matches);
+    if(!reduced.matches)setAutoPage(true);
+    else refreshNav();
   }
   disc.addEventListener('click',()=>{
     if(autoPage){pausePages();return;}
-    if(atEnd){
-      goToPage(0);
+    if(sheet.scrollTop>=sheet.scrollHeight-sheet.clientHeight-1){
+      sheet.scrollTop=0;
       music.currentTime=0;
     }
+    atEnd=false;
     setAutoPage(true);
   });
-  document.addEventListener('wedding:lang',()=>{refreshNav();queuePage();});
+  window.addEventListener('scroll',()=>{
+    if(atEnd&&sheet.scrollTop<sheet.scrollHeight-sheet.clientHeight-2){
+      atEnd=false;refreshNav();
+    }
+  },{passive:true});
+  document.addEventListener('wedding:lang',refreshNav);
   document.addEventListener('visibilitychange',()=>{
-    holding=false;gesture=null;
-    if(document.hidden){stopScroll();music.pause();}
-    else if(autoPage){playAudio();queuePage();}
+    if(document.hidden)music.pause();
+    else if(autoPage)playAudio();
   });
-  window.addEventListener('resize',()=>{if(autoPage)queuePage();});
-  // Let guests read a page or look through photos without changing the song.
   document.addEventListener('focusin',e=>{
     if(e.target.closest('#rsvp-form,#quick-form,#editor'))pausePages();
-    else if(e.target.closest('dialog'))stopScroll();
+    else if(e.target.closest('dialog'))invitation.stop();
   });
-  all('dialog').forEach(dialog=>dialog.addEventListener('close',queuePage));
-  document.addEventListener('pointerdown',e=>{
-    if(e.target.closest('#page-auto,#open-invitation'))return;
-    holding=true;stopScroll();
-  },true);
-  function releaseHold(){
-    if(!holding)return;
-    holding=false;queuePage();
+  // Native focus restoration can scroll the opener into view. Return to the
+  // exact reading position if the viewport has not been rotated or resized.
+  let returnPosition=null;
+  function openOverlay(dialog){
+    invitation.stop();
+    returnPosition={dialog,y:sheet.scrollTop,width:innerWidth};
+    dialog.showModal();
   }
-  window.addEventListener('pointerup',releaseHold,true);
-  window.addEventListener('pointercancel',releaseHold,true);
+  all('dialog').forEach(dialog=>dialog.addEventListener('close',()=>{
+    if(returnPosition?.dialog===dialog){
+      if(innerWidth===returnPosition.width)sheet.scrollTop=returnPosition.y;
+      returnPosition=null;
+    }
+    invitation.start();
+  }));
   document.addEventListener('keydown',e=>{
-    if(!opened||e.altKey||e.ctrlKey||e.metaKey||$('dialog[open]'))return;
-    if(e.target.closest('input,textarea,select,[contenteditable]'))return;
-    if(e.key==='Home'||e.key==='End'){
-      e.preventDefault();goToPage(e.key==='Home'?0:pages.length-1);return;
-    }
-    if(e.key==='PageDown'||e.key==='PageUp'||e.key==='ArrowDown'||e.key==='ArrowUp'){
-      stopScroll();
-      const p=pages[pageIndex].panel,sign=e.key.endsWith('Up')?-1:1;
-      e.preventDefault();
-      if(e.key.startsWith('Page')||boundary(p,sign))pageStep(sign,sign<0);
-      else p.scrollBy({top:sign*70,behavior:reduced.matches?'instant':'smooth'});
-      queuePage();
-    }
+    if(!opened||$('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(['PageDown','PageUp','ArrowDown','ArrowUp','Home','End',' ','Tab'].includes(e.key))invitation.coast();
   });
-  function boundary(panel,sign){
-    return sign>0?panel.scrollTop+panel.clientHeight>=panel.scrollHeight-3:panel.scrollTop<=2;
-  }
-  // Discrete wheel gestures advance only at a boundary, never in a form.
-  window.addEventListener('wheel',e=>{
-    if(!opened||$('dialog[open]')||e.ctrlKey||e.target.closest('textarea,input,select'))return;
-    queuePage();
-    const now=performance.now(), p=pages[pageIndex].panel;
-    if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
-    const amount=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?p.clientHeight:1);
-    const sign=Math.sign(amount);
-    if(!sign)return;
-    if(now-wheelAt>220||Math.sign(wheelSum)!==sign)wheelSum=0;
-    wheelAt=now;
-    if(now-lastTurn<740){e.preventDefault();return;}
-    if(boundary(p,sign)){
-      e.preventDefault();
-      wheelSum+=amount;
-      if(Math.abs(wheelSum)>55){wheelSum=0;pageStep(sign,sign<0);}
-    }else{
-      wheelSum=0;
-      if(!p.contains(e.target)){e.preventDefault();p.scrollTop+=amount;}
-    }
-  },{passive:false});
-  function beginSwipe(e){
-    const p=pages[pageIndex].panel;
-    gesture={x:e.clientX,y:e.clientY,start:p.scrollTop,top:boundary(p,-1),bottom:boundary(p,1),page:pageIndex};
-  }
-  function endSwipe(e){
-    const g=gesture;
-    gesture=null;
-    if(!g||g.page!==pageIndex)return;
-    const x=e.clientX-g.x,y=e.clientY-g.y;
-    if(Math.max(Math.abs(x),Math.abs(y))>12)blockClickUntil=performance.now()+280;
-    if(Math.abs(y)<50||Math.abs(y)<1.35*Math.abs(x))return;
-    // A swipe *starting* at the edge turns one page. Otherwise, read the long page.
-    if((y>0&&g.top)||(y<0&&g.bottom))pageStep(y<0?1:-1,y>0);
-  }
-  function canSwipe(target){return opened&&!target.closest('input,select,textarea,button:not(.photo-slot),a,dialog,[contenteditable]');}
-  book.addEventListener('click',e=>{if(performance.now()<blockClickUntil){e.preventDefault();e.stopPropagation();}},true);
-  book.addEventListener('touchstart',e=>{
-    gesture=null;holding=true;stopScroll();
-    if(e.touches.length===1&&canSwipe(e.target))beginSwipe(e.touches[0]);
-  },{passive:true});
-  book.addEventListener('touchend',e=>{if(!e.touches.length){releaseHold();if(gesture)endSwipe(e.changedTouches[0]);}},{passive:true});
-  book.addEventListener('touchcancel',()=>{gesture=null;releaseHold();});
-  book.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='touch'||e.button!==0||!canSwipe(e.target))return;
-    beginSwipe(e);
-    e.target.setPointerCapture?.(e.pointerId);
-  });
-  window.addEventListener('pointermove',e=>{
-    if(e.pointerType==='touch'||!gesture||gesture.page!==pageIndex||!(e.buttons&1))return;
-    const dy=e.clientY-gesture.y;
-    if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(e.clientX-gesture.x)*1.35){
-      pages[pageIndex].panel.scrollTop=gesture.start-dy;
-    }
-  });
-  window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')endSwipe(e);});
-  window.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')gesture=null;});
-  book.addEventListener('dragstart',e=>{if(e.target.matches('img'))e.preventDefault();});
-  book.addEventListener('scroll',e=>{
-    if(e.target!==pages[pageIndex].panel)return;
-    if(autoPage&&!scrollFrame)queuePage();
-    updateJourney();
-  },true);
-  document.body.classList.add('has-pages');
+  document.body.classList.add('continuous');
   function burstHearts(){if(matchMedia('(prefers-reduced-motion: reduce)').matches){toast(t('Gửi đến hai bạn một trái tim yêu thương ♡'));return;}for(let i=0;i<9;i++){const heart=document.createElement('span');heart.textContent=i%2?'♡':'♥';heart.style.setProperty('--heart-x',`${Math.round((Math.random()-.5)*380)}px`);heart.style.setProperty('--heart-rotation',`${Math.round((Math.random()-.5)*80)}deg`);heart.style.animationDelay=`${i*.07}s`;heart.style.fontSize=`${19+Math.round(Math.random()*15)}px`;$('#heart-bursts').append(heart);setTimeout(()=>heart.remove(),3300);}}
   $('#heart-button').addEventListener('click',burstHearts);$('#more-hearts').addEventListener('click',burstHearts);
   $('#open-invitation').addEventListener('click',()=>{
@@ -589,93 +536,61 @@
     if(!link.getAttribute('href')||link.getAttribute('aria-disabled')==='true')return;
     event.preventDefault();location.href=link.href;
   }));
-  // Album playback uses only the visible photos. Keep portraits separate.
+  // The enlarged album is a continuous strip, with one full portrait per frame.
   const viewer=$('#lightbox'), stage=$('#slide-stage'), player=$('#slide-play');
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const interval=4500;
-  let slides=[], index=0, playing=false, timer=0, generation=0, drag=null;
   const galleryItems=()=>Array.from(all('#gallery .album-photo:not([hidden]) > img[src]:not([hidden])'));
   const positionText=n=>String(n).padStart(2,'0');
-  function resetTimer(){
-    clearTimeout(timer);
-    if(playing&&viewer.open&&!document.hidden&&slides.length>1&&!drag){
-      timer=setTimeout(()=>advance(1),interval);
-    }
+  let slides=[],index=-1,playing=false;
+  const album=createReader(stage,()=>viewer.open&&playing,()=>stage.clientHeight/7.5,()=>setPlaying(false));
+  function frameHeight(){return stage.scrollHeight/slides.length;}
+  function showPosition(){
+    if(!slides.length||!stage.clientHeight)return;
+    const current=Math.min(slides.length-1,Math.max(0,Math.round(stage.scrollTop/frameHeight())));
+    const first=stage.scrollTop<=1, last=stage.scrollTop+stage.clientHeight>=stage.scrollHeight-1;
+    const prev=$('#slide-prev'),next=$('#slide-next');
+    if(prev.disabled!==first)prev.disabled=first;
+    if(next.disabled!==last)next.disabled=last;
+    if(current===index)return;
+    if(index>=0)slides[index].removeAttribute('id');
+    index=current;
+    slides[index].id='lightbox-image';
+    $('#slide-count').textContent=slides.length>1?positionText(index+1)+' / '+positionText(slides.length):'';
   }
   function setPlaying(value){
-    if(!value)generation++;
     playing=value&&slides.length>1;
     player.classList.toggle('playing',playing);
     player.setAttribute('aria-label',t(playing?'Tạm dừng trình chiếu':'Tiếp tục trình chiếu'));
     $('#slide-count').setAttribute('aria-live',playing?'off':'polite');
-    resetTimer();
-  }
-  function showPosition(){
-    $('#slide-count').textContent=slides.length>1?positionText(index+1)+' / '+positionText(slides.length):'';
-    $('#slide-controls').hidden=slides.length<2;
-    if(slides.length>1) slides[(index+1)%slides.length].loading='eager';
+    if(playing)album.start();else album.stop();
   }
   function viewPhoto(image,start){
-    slides=image.closest('#gallery')?galleryItems():[image];
-    index=slides.indexOf(image);
-    if(index<0)return;
-    const current=$('#lightbox-image');
-    current.getAnimations?.().forEach(a=>a.cancel());
-    current.src=image.src;
-    current.alt=image.alt;
+    const items=image.closest('#gallery')?galleryItems():[image];
+    const selected=items.indexOf(image);
+    if(selected<0)return;
+    slides=items.map(source=>{
+      const picture=new Image();
+      picture.alt=source.alt;
+      picture.draggable=false;
+      picture.decoding='async';
+      picture.src=source.src;
+      return picture;
+    });
+    index=-1;
+    stage.replaceChildren(...slides);
+    $('#slide-controls').hidden=slides.length<2;
+    openOverlay(viewer);
+    stage.scrollTop=frameHeight()*selected;
     showPosition();
-    stopScroll();viewer.showModal();
-    setPlaying(start);
+    setPlaying(start&&selected<slides.length-1);
   }
-  async function advance(direction,manual=false){
+  function advance(delta){
     if(!viewer.open||slides.length<2)return;
-    if(manual)setPlaying(false);
-    const id=++generation;
-    clearTimeout(timer);
-    const at=(index+direction+slides.length)%slides.length;
-    const next=new Image();
-    next.alt=slides[at].alt;
-    next.draggable=false;
-    next.src=slides[at].src;
-    try{
-      if(next.decode)await next.decode();
-      else if(!next.complete)await new Promise((resolve,reject)=>{next.onload=resolve;next.onerror=reject;});
-      if(!next.naturalWidth)throw Error();
-    }catch{
-      if(id!==generation||!viewer.open)return;
-      slides.splice(at,1);
-      if(at<index)index--;
-      showPosition();
-      if(slides.length<2)setPlaying(false);
-      else advance(direction);
-      return;
-    }
-    if(id!==generation||!viewer.open)return;
-    const old=$('#lightbox-image');
-    old.getAnimations?.().forEach(a=>a.cancel());
-    stage.replaceChildren(old);
-    old.removeAttribute('id');
-    old.setAttribute('aria-hidden','true');
-    next.id='lightbox-image';
-    stage.append(next);
-    index=at;
-    showPosition();
-    if(!reduced.matches&&next.animate){
-      const options={duration:manual?600:1000,easing:'cubic-bezier(.25,.72,.18,1)'};
-      // Fully decoded, full-frame portraits slide over one another without a blank frame.
-      old.animate([
-        {transform:'translateY(0)',opacity:1},
-        {transform:'translateY('+(-direction*24)+'%)',opacity:.42}
-      ],{...options,fill:'forwards'});
-      const enter=next.animate([
-        {transform:'translateY('+(direction*100)+'%)'},
-        {transform:'translateY(0)'}
-      ],options);
-      $('#slide-count').animate([{opacity:.35,transform:'translateY('+(direction*5)+'px)'},{opacity:1,transform:'none'}],{duration:440,easing:'ease-out'});
-      enter.onfinish=()=>old.remove();
-    }else old.remove();
-    resetTimer();
+    setPlaying(false);
+    const h=frameHeight();
+    const dest=delta<0?Math.ceil((stage.scrollTop-1)/h)-1:Math.floor((stage.scrollTop+1)/h)+1;
+    stage.scrollTo({top:h*dest,behavior:reduced.matches?'instant':'smooth'});
   }
+  stage.addEventListener('scroll',showPosition,{passive:true});
   $('#album-start').addEventListener('click',()=>{
     const first=galleryItems()[0];
     if(first)viewPhoto(first,true);
@@ -686,69 +601,56 @@
     else if(!guestView)openEditor(slot.dataset.image);
     else toast(t('Ảnh cưới của hai bạn sẽ được bổ sung tại đây.'));
   }));
-  player.addEventListener('click',()=>setPlaying(!playing));
-  $('#slide-prev').addEventListener('click',()=>advance(-1,true));
-  $('#slide-next').addEventListener('click',()=>advance(1,true));
-  viewer.addEventListener('keydown',event=>{
-    if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(event.key)){
-      event.preventDefault();
-      advance(event.key.endsWith('Down')?1:-1,true);
+  player.addEventListener('click',()=>{
+    if(!playing&&stage.scrollTop>=stage.scrollHeight-stage.clientHeight-1)stage.scrollTop=0;
+    setPlaying(!playing);
+  });
+  $('#slide-prev').addEventListener('click',()=>advance(-1));
+  $('#slide-next').addEventListener('click',()=>advance(1));
+  viewer.addEventListener('keydown',e=>{
+    if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){
+      e.preventDefault();
+      advance(e.key.endsWith('Down')?1:-1);
     }
   });
-  let photoWheel=0,photoWheelAt=0,photoTurn=-Infinity;
-  viewer.addEventListener('wheel',event=>{
-    if(event.ctrlKey||slides.length<2||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
-    event.preventDefault();
-    const now=performance.now();
-    if(now-photoWheelAt>200||Math.sign(photoWheel)!==Math.sign(event.deltaY))photoWheel=0;
-    photoWheelAt=now;
-    if(now-photoTurn<760)return;
-    photoWheel+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1);
-    if(Math.abs(photoWheel)>45){
-      photoTurn=now;
-      advance(Math.sign(photoWheel),true);
-      photoWheel=0;
-    }
-  },{passive:false});
-  stage.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary||event.button!==0||slides.length<2)return;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY};
-    stage.setPointerCapture(event.pointerId);
-    clearTimeout(timer);
-  });
-  stage.addEventListener('pointerup',event=>{
-    if(!drag||drag.id!==event.pointerId)return;
-    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-    drag=null;
-    if(Math.abs(dy)>36&&Math.abs(dy)>Math.abs(dx)*1.3)advance(dy<0?1:-1,true);
-    else resetTimer();
-  });
-  stage.addEventListener('lostpointercapture',()=>{if(drag){drag=null;resetTimer();}});
   viewer.addEventListener('close',()=>{
-    generation++;
-    drag=null;
     setPlaying(false);
-    photoWheel=0;photoTurn=-Infinity;
-    slides=[];
-    const current=$('#lightbox-image');
-    stage.replaceChildren(current);
-    current.removeAttribute('src');
-    current.alt='';
+    stage.replaceChildren();
+    slides=[];index=-1;
   });
-  document.addEventListener('visibilitychange',resetTimer);
-  const motionChanged=()=>{if(reduced.matches){pausePages();if(viewer.open)setPlaying(false);}};
-  if(reduced.addEventListener)reduced.addEventListener('change',motionChanged);
+  reduced.addEventListener?.('change',()=>{
+    if(reduced.matches){pausePages();if(viewer.open)setPlaying(false);}
+  });
   let activeGift='';
   all('[data-gift]').forEach(button=>button.addEventListener('click',()=>{const side=button.dataset.gift;
-    stopScroll();
+    invitation.stop();
     if(!data[side+'QR']){scrollToSection('rsvp');setTimeout(()=>$('#rsvp-wish').focus({preventScroll:true}),350);return;}
     activeGift=side;$('#qr-title').textContent=side==='bride'?brideShort():groomShort();const image=$('#qr-image');image.hidden=false;image.src=data[side+'QR'];image.alt=t(side==='bride'?'Mã QR mừng cưới cô dâu':'Mã QR mừng cưới chú rể');
-    $('#qr-caption').textContent=[data[side+'Bank'],data[side+'AccountName'],data[side+'Account']].filter(Boolean).join('\n');$('#copy-account').hidden=!data[side+'Account'];image.onerror=()=>{image.hidden=true;$('#qr-caption').textContent=t('Chưa tải được ảnh QR. Bạn thử lại sau nhé.');};$('#qr-dialog').showModal();
+    $('#qr-caption').textContent=[data[side+'Bank'],data[side+'AccountName'],data[side+'Account']].filter(Boolean).join('\n');$('#copy-account').hidden=!data[side+'Account'];image.onerror=()=>{image.hidden=true;$('#qr-caption').textContent=t('Chưa tải được ảnh QR. Bạn thử lại sau nhé.');};openOverlay($('#qr-dialog'));
   }));
   $('#copy-account').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(data[activeGift+'Account']);toast(t('Đã sao chép số tài khoản.'));}catch{toast(t('Bạn có thể chọn và sao chép số tài khoản hiển thị bên trên.'));}});
-  let journeyTick=false;
-  function updateJourney(){journeyTick=false;if(!opened||pages[pageIndex].section.id!=='journey')return;const line=$('#journey-line'),box=line.getBoundingClientRect(),progress=Math.min(1,Math.max(0,(innerHeight*.72-box.top)/Math.max(1,box.height)));$('#journey-progress').style.transform=`scaleY(${progress})`;all('.journey-stop').forEach(stop=>stop.classList.toggle('in-view',stop.getBoundingClientRect().top<innerHeight*.78));}
-  window.addEventListener('scroll',()=>{if(!journeyTick){journeyTick=true;requestAnimationFrame(updateJourney);}},{passive:true});window.addEventListener('resize',updateJourney);
+  const line=$('#journey-line'), progress=$('#journey-progress'), stops=Array.from(all('.journey-stop'));
+  let journeyTick=0,journeyVisible= !('IntersectionObserver' in window);
+  function updateJourney(){
+    journeyTick=0;
+    if(!opened||!journeyVisible)return;
+    const box=line.getBoundingClientRect();
+    const height=innerHeight;
+    const amount=Math.min(1,Math.max(0,(height*.72-box.top)/Math.max(1,box.height)));
+    const passed=stops.map(stop=>stop.getBoundingClientRect().top<height*.78);
+    progress.style.transform='scaleY('+amount+')';
+    stops.forEach((stop,i)=>stop.classList.toggle('in-view',passed[i]));
+  }
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(([entry])=>{
+      journeyVisible=entry.isIntersecting;
+      if(journeyVisible)updateJourney();
+    },{rootMargin:'120px 0px'}).observe(line);
+  }
+  window.addEventListener('scroll',()=>{
+    if(journeyVisible&&!journeyTick)journeyTick=requestAnimationFrame(updateJourney);
+  },{passive:true});
+  window.addEventListener('resize',updateJourney);
   function randomId(){if(crypto.randomUUID)return crypto.randomUUID();return [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');}
   try{guestId=localStorage.getItem('wedding-guest-id')||randomId();localStorage.setItem('wedding-guest-id',guestId);$('#rsvp-name').value=localStorage.getItem('wedding-guest-name')||'';}catch{guestId=randomId();}
   function updateQuickName(){const name=$('#rsvp-name').value.trim();$('#quick-name').textContent=name||t('Tên của bạn');$('#quick-name').title=name||t('Điền tên của bạn để gửi lời chúc');}
