@@ -1,7 +1,7 @@
-// DÀNH RIÊNG CHO BẢN GITHUB PAGES: nhận POST, đọc lời chúc công khai bằng JSONP.
+// DÀNH RIÊNG CHO BẢN GITHUB PAGES: nhận POST; không cho phép đọc danh sách phản hồi công khai.
 // Triển khai Web app: Execute as = Me; Who has access = Anyone.
 // Bảng tính không cần chia sẻ quyền chỉnh sửa công khai.
-const SPREADSHEET_ID = '1rU30d1yL23KApbk9wefSgbN1Y-a1a772KuaLh6KVcj0';
+const SPREADSHEET_ID = 'YOUR_PRIVATE_SHEET_ID'; // Điền ID bảng tính riêng trong Apps Script, không commit ID thật.
 const SHEET_NAME = 'Phản hồi';
 const HEADERS = ['Thời gian gửi', 'Tên khách', 'Xác nhận tham dự', 'Lời chúc', 'Mã phản hồi'];
 const MAX_ROWS = 25000;
@@ -26,14 +26,7 @@ function doGet(event) {
   let result;
   try {
     if (params.action === 'list') {
-      const sheet = readSheet_(), last = sheet.getLastRow();
-      const count = Math.min(12, Math.max(0, last - 1));
-      const rows = count ? sheet.getRange(last - count + 1, 1, count, 5).getValues().reverse() : [];
-      result = {ok:true,total:Math.max(0,last-1),items:rows.map(row => ({
-        createdAt:row[0] instanceof Date ? row[0].getTime() : new Date(row[0]).getTime(),
-        name:String(row[1]),message:String(row[3]),
-        attendance:row[2] === 'Sẽ tham dự' ? 'yes' : row[2] === 'Không tham dự' ? 'no' : 'wish',
-      }))};
+      result = {ok:false,error:'private'};
     } else if (params.action === 'status' && VALID_ID.test(String(params.id || ''))) {
       // Verify the row itself before considering a cached error or timeout.
       const exists = hasId_(readSheet_(), params.id);
