@@ -344,6 +344,12 @@
   let pageIndex=0, pageTimer=0, autoPage=false, scrollFrame=0;
   let gesture=null, blockClickUntil=0, lastTurn=0, wheelSum=0, wheelAt=0;
   let holding=false, atEnd=false;
+  // Ease only the start and end of a reading pass, keeping body copy at a steady speed.
+  function readProgress(x,ramp){
+    if(x<ramp)return x*x/(2*ramp*(1-ramp));
+    if(x>1-ramp)return 1-(1-x)*(1-x)/(2*ramp*(1-ramp));
+    return (x-ramp/2)/(1-ramp);
+  }
   function refreshNav(){
     for(const [i,p] of pages.entries())p.panel.setAttribute('aria-label',t(names[i]));
     const title=t(autoPage?'Tạm dừng thiệp và nhạc':atEnd?'Xem lại thiệp và nhạc':'Chạy tiếp thiệp và nhạc');
@@ -382,11 +388,12 @@
         pageTimer=setTimeout(queuePage,3000);
         return;
       }
-      const start=performance.now(), from=panel.scrollTop, duration=Math.max(1200,distance/42*1000);
+      const start=performance.now(), from=panel.scrollTop, duration=Math.max(1450,distance/42*1000+600);
+      const ramp=Math.min(.24,600/duration);
       function readPage(now){
         if(!autoPage||current!==pages[pageIndex])return;
-        const fraction=Math.min(1,(now-start)/duration);
-        panel.scrollTop=from+distance*fraction;
+        const fraction=Math.max(0,Math.min(1,(now-start)/duration));
+        panel.scrollTop=from+distance*readProgress(fraction,ramp);
         if(fraction<1)scrollFrame=requestAnimationFrame(readPage);
         else queuePage();
       }
@@ -407,17 +414,26 @@
     for(const {panel} of pages){
       panel.getAnimations?.().forEach(a=>a.cancel());
       panel.inert=panel!==to.panel;
-      panel.hidden=panel!==to.panel&&panel!==from.panel;
+      const hide=panel!==to.panel&&panel!==from.panel;
+      if(panel.hidden!==hide)panel.hidden=hide;
     }
+    to.panel.style.setProperty('--entry-offset',direction*18+'px');
     to.panel.scrollTop=fromBottom?to.panel.scrollHeight:0;
     to.panel.style.zIndex='2';
     from.panel.style.zIndex='1';
     refreshNav();
     if(moveFocus||!automatic)to.panel.focus({preventScroll:true});
     if(!reduced.matches&&to.panel.animate){
-      const ease={duration:620,easing:'cubic-bezier(.22,.72,.22,1)'};
-      const exit=from.panel.animate([{transform:'none',opacity:1},{transform:'translate3d('+(-direction*30)+'%,0,0)',opacity:.45}],{...ease,fill:'forwards'});
-      const enter=to.panel.animate([{transform:'translate3d('+(direction*100)+'%,0,0)'},{transform:'none'}],ease);
+      // The new sheet travels vertically over the previous page. Keep text crisp.
+      const ease={duration:automatic?1100:720,easing:'cubic-bezier(.24,.72,.18,1)'};
+      const exit=from.panel.animate([
+        {transform:'translateY(0)',opacity:1},
+        {transform:'translateY('+(-direction*20)+'%)',opacity:.55}
+      ],{...ease,fill:'forwards'});
+      const enter=to.panel.animate([
+        {transform:'translateY('+(direction*100)+'%)'},
+        {transform:'translateY(0)'}
+      ],ease);
       enter.onfinish=()=>{
         if(pages[pageIndex]===to){from.panel.hidden=true;exit.cancel();updateJourney();}
       };
@@ -479,13 +495,13 @@
     if(e.key==='Home'||e.key==='End'){
       e.preventDefault();goToPage(e.key==='Home'?0:pages.length-1);return;
     }
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-      e.preventDefault();pageStep(e.key==='ArrowLeft'?-1:1);
-    }else if(e.key==='PageDown'||e.key==='PageUp'||e.key==='ArrowDown'||e.key==='ArrowUp'){
+    if(e.key==='PageDown'||e.key==='PageUp'||e.key==='ArrowDown'||e.key==='ArrowUp'){
+      stopScroll();
       const p=pages[pageIndex].panel,sign=e.key.endsWith('Up')?-1:1;
       e.preventDefault();
-      if(sign>0?p.scrollTop+p.clientHeight>=p.scrollHeight-2:p.scrollTop<=1)pageStep(sign,sign<0);
-      else p.scrollBy({top:sign*(e.key.startsWith('Page')?p.clientHeight*.8:65),behavior:reduced.matches?'instant':'smooth'});
+      if(e.key.startsWith('Page')||boundary(p,sign))pageStep(sign,sign<0);
+      else p.scrollBy({top:sign*70,behavior:reduced.matches?'instant':'smooth'});
+      queuePage();
     }
   });
   function boundary(panel,sign){
@@ -496,17 +512,17 @@
     if(!opened||$('dialog[open]')||e.ctrlKey||e.target.closest('textarea,input,select'))return;
     queuePage();
     const now=performance.now(), p=pages[pageIndex].panel;
-    const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY);
-    const amount=(horizontal?e.deltaX:e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?p.clientHeight:1);
+    if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+    const amount=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?p.clientHeight:1);
     const sign=Math.sign(amount);
     if(!sign)return;
     if(now-wheelAt>220||Math.sign(wheelSum)!==sign)wheelSum=0;
     wheelAt=now;
     if(now-lastTurn<740){e.preventDefault();return;}
-    if(horizontal||boundary(p,sign)){
+    if(boundary(p,sign)){
       e.preventDefault();
       wheelSum+=amount;
-      if(Math.abs(wheelSum)>55){wheelSum=0;pageStep(sign,!horizontal&&sign<0);}
+      if(Math.abs(wheelSum)>55){wheelSum=0;pageStep(sign,sign<0);}
     }else{
       wheelSum=0;
       if(!p.contains(e.target)){e.preventDefault();p.scrollTop+=amount;}
@@ -514,19 +530,17 @@
   },{passive:false});
   function beginSwipe(e){
     const p=pages[pageIndex].panel;
-    gesture={x:e.clientX,y:e.clientY,top:boundary(p,-1),bottom:boundary(p,1),page:pageIndex};
+    gesture={x:e.clientX,y:e.clientY,start:p.scrollTop,top:boundary(p,-1),bottom:boundary(p,1),page:pageIndex};
   }
-  function endSwipe(e,vertical){
-    if(!gesture||gesture.page!==pageIndex)return;
-    const g=gesture, x=e.clientX-g.x,y=e.clientY-g.y;
+  function endSwipe(e){
+    const g=gesture;
     gesture=null;
-    if(Math.abs(x)>48&&Math.abs(x)>1.4*Math.abs(y)){
-      blockClickUntil=performance.now()+350;
-      pageStep(x<0?1:-1);
-    }else if(vertical&&Math.abs(y)>68&&Math.abs(y)>1.6*Math.abs(x)&&((y>0&&g.top)||(y<0&&g.bottom))){
-      blockClickUntil=performance.now()+350;
-      pageStep(y<0?1:-1,y>0);
-    }
+    if(!g||g.page!==pageIndex)return;
+    const x=e.clientX-g.x,y=e.clientY-g.y;
+    if(Math.max(Math.abs(x),Math.abs(y))>12)blockClickUntil=performance.now()+280;
+    if(Math.abs(y)<50||Math.abs(y)<1.35*Math.abs(x))return;
+    // A swipe *starting* at the edge turns one page. Otherwise, read the long page.
+    if((y>0&&g.top)||(y<0&&g.bottom))pageStep(y<0?1:-1,y>0);
   }
   function canSwipe(target){return opened&&!target.closest('input,select,textarea,button:not(.photo-slot),a,dialog,[contenteditable]');}
   book.addEventListener('click',e=>{if(performance.now()<blockClickUntil){e.preventDefault();e.stopPropagation();}},true);
@@ -534,12 +548,22 @@
     gesture=null;holding=true;stopScroll();
     if(e.touches.length===1&&canSwipe(e.target))beginSwipe(e.touches[0]);
   },{passive:true});
-  book.addEventListener('touchend',e=>{if(!e.touches.length){releaseHold();if(gesture)endSwipe(e.changedTouches[0],true);}},{passive:true});
+  book.addEventListener('touchend',e=>{if(!e.touches.length){releaseHold();if(gesture)endSwipe(e.changedTouches[0]);}},{passive:true});
   book.addEventListener('touchcancel',()=>{gesture=null;releaseHold();});
   book.addEventListener('pointerdown',e=>{
-    if(e.pointerType!=='touch'&&e.button===0&&canSwipe(e.target))beginSwipe(e);
+    if(e.pointerType==='touch'||e.button!==0||!canSwipe(e.target))return;
+    beginSwipe(e);
+    e.target.setPointerCapture?.(e.pointerId);
   });
-  window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')endSwipe(e,false);});
+  window.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'||!gesture||gesture.page!==pageIndex||!(e.buttons&1))return;
+    const dy=e.clientY-gesture.y;
+    if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(e.clientX-gesture.x)*1.35){
+      pages[pageIndex].panel.scrollTop=gesture.start-dy;
+    }
+  });
+  window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')endSwipe(e);});
+  window.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')gesture=null;});
   book.addEventListener('dragstart',e=>{if(e.target.matches('img'))e.preventDefault();});
   book.addEventListener('scroll',e=>{
     if(e.target!==pages[pageIndex].panel)return;
@@ -552,7 +576,7 @@
   $('#open-invitation').addEventListener('click',()=>{
     if(opened)return;opened=true;$('#open-invitation').disabled=true;$('#museum').inert=false;document.body.classList.remove('is-closed');$('#entrance').classList.add('opening');window.scrollTo({top:0,behavior:'instant'});
     if(!reduced.matches)playAudio();
-    const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1650;
+    const delay=reduced.matches?0:1120;
     setTimeout(()=>{$('#entrance').hidden=true;$('#museum').focus({preventScroll:true});startPages();},delay);
     updateJourney();
   });
@@ -579,6 +603,7 @@
     }
   }
   function setPlaying(value){
+    if(!value)generation++;
     playing=value&&slides.length>1;
     player.classList.toggle('playing',playing);
     player.setAttribute('aria-label',t(playing?'Tạm dừng trình chiếu':'Tiếp tục trình chiếu'));
@@ -595,6 +620,7 @@
     index=slides.indexOf(image);
     if(index<0)return;
     const current=$('#lightbox-image');
+    current.getAnimations?.().forEach(a=>a.cancel());
     current.src=image.src;
     current.alt=image.alt;
     showPosition();
@@ -626,6 +652,7 @@
     }
     if(id!==generation||!viewer.open)return;
     const old=$('#lightbox-image');
+    old.getAnimations?.().forEach(a=>a.cancel());
     stage.replaceChildren(old);
     old.removeAttribute('id');
     old.setAttribute('aria-hidden','true');
@@ -634,10 +661,17 @@
     index=at;
     showPosition();
     if(!reduced.matches&&next.animate){
-      const options={duration:manual?450:850,easing:'cubic-bezier(.22,.65,.22,1)'};
-      const offset=direction*(manual?14:5);
-      old.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(-offset)+'%)'}],{...options,fill:'forwards'});
-      const enter=next.animate([{opacity:0,transform:'translateX('+offset+'%)'},{opacity:1,transform:'none'}],options);
+      const options={duration:manual?600:1000,easing:'cubic-bezier(.25,.72,.18,1)'};
+      // Fully decoded, full-frame portraits slide over one another without a blank frame.
+      old.animate([
+        {transform:'translateY(0)',opacity:1},
+        {transform:'translateY('+(-direction*24)+'%)',opacity:.42}
+      ],{...options,fill:'forwards'});
+      const enter=next.animate([
+        {transform:'translateY('+(direction*100)+'%)'},
+        {transform:'translateY(0)'}
+      ],options);
+      $('#slide-count').animate([{opacity:.35,transform:'translateY('+(direction*5)+'px)'},{opacity:1,transform:'none'}],{duration:440,easing:'ease-out'});
       enter.onfinish=()=>old.remove();
     }else old.remove();
     resetTimer();
@@ -656,11 +690,26 @@
   $('#slide-prev').addEventListener('click',()=>advance(-1,true));
   $('#slide-next').addEventListener('click',()=>advance(1,true));
   viewer.addEventListener('keydown',event=>{
-    if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+    if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(event.key)){
       event.preventDefault();
-      advance(event.key==='ArrowRight'?1:-1,true);
+      advance(event.key.endsWith('Down')?1:-1,true);
     }
   });
+  let photoWheel=0,photoWheelAt=0,photoTurn=-Infinity;
+  viewer.addEventListener('wheel',event=>{
+    if(event.ctrlKey||slides.length<2||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+    event.preventDefault();
+    const now=performance.now();
+    if(now-photoWheelAt>200||Math.sign(photoWheel)!==Math.sign(event.deltaY))photoWheel=0;
+    photoWheelAt=now;
+    if(now-photoTurn<760)return;
+    photoWheel+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1);
+    if(Math.abs(photoWheel)>45){
+      photoTurn=now;
+      advance(Math.sign(photoWheel),true);
+      photoWheel=0;
+    }
+  },{passive:false});
   stage.addEventListener('pointerdown',event=>{
     if(!event.isPrimary||event.button!==0||slides.length<2)return;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY};
@@ -671,7 +720,7 @@
     if(!drag||drag.id!==event.pointerId)return;
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
     drag=null;
-    if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.2)advance(dx<0?1:-1,true);
+    if(Math.abs(dy)>36&&Math.abs(dy)>Math.abs(dx)*1.3)advance(dy<0?1:-1,true);
     else resetTimer();
   });
   stage.addEventListener('lostpointercapture',()=>{if(drag){drag=null;resetTimer();}});
@@ -679,6 +728,7 @@
     generation++;
     drag=null;
     setPlaying(false);
+    photoWheel=0;photoTurn=-Infinity;
     slides=[];
     const current=$('#lightbox-image');
     stage.replaceChildren(current);

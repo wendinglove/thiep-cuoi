@@ -35,23 +35,57 @@
   sections.forEach(section=>sceneObserver.observe(section));
   document.addEventListener('visibilitychange',refreshScenes);
 
-  const revealElements=all('.hero-card,.room-heading,.room-intro,.audio-card,.invitation-ticket,.date-copy,.calendar-card,.countdown,.photo-slot,.portrait-caption,.ceremony-card,.journey-stop,.gallery-quote,.rsvp-form,.guestbook-heading,.gift-card,.gift-note,.closing-copy');
-  const reveal=element=>{element.classList.add('is-revealed');revealObserver.unobserve(element);};
+  // Reveal complete lines rather than individual letters so Vietnamese marks stay intact.
+  const revealElements=all([
+    '.hero-card','.room-heading','.room-intro','.audio-card','.invitation-ticket',
+    '.date-copy','.calendar-card','.countdown','.photo-slot','.portrait-caption',
+    '.portrait-english','.portrait-frame h3','.portrait-frame>.eyebrow','.ceremony-visual',
+    '.ceremony-info>h3','.ceremony-date','.venue-block','.family-block','.party-note',
+    '.journey-stop','.journey-summary','.gallery-quote','#album-start','.love-caption',
+    '.rsvp-form','.guestbook-heading','.gift-card','.gift-note','.closing-copy'
+  ].join(','));
+  const reveal=element=>{
+    element.classList.add('is-revealed');
+    revealObserver.unobserve(element);
+  };
   const revealObserver=new IntersectionObserver(entries=>{
     if(!invitationOpen)return;
-    for(const entry of entries)if(entry.isIntersecting)reveal(entry.target);
-  },{threshold:.12,rootMargin:'0px 0px -24px 0px'});
-  revealElements.forEach(element=>{
-    element.classList.add('motion-reveal');
-    const siblings=Array.from(element.parentElement.children).filter(child=>child.matches('.photo-slot,.gift-card,.journey-stop'));
-    element.style.setProperty('--reveal-delay',`${Math.max(0,siblings.indexOf(element))%3*90}ms`);
-    revealObserver.observe(element);
+    for(const entry of entries){
+      if(entry.isIntersecting&&!entry.target.closest('[hidden],[inert]'))reveal(entry.target);
+    }
+  },{threshold:0,rootMargin:'0px 0px -10px 0px'});
+  const pageElements=new Map();
+  for(const el of revealElements){
+    el.classList.add('motion-reveal');
+    const panel=el.closest('.wedding-page');
+    if(!pageElements.has(panel))pageElements.set(panel,[]);
+    pageElements.get(panel).push(el);
+    const pair=el.closest('.portrait-frame,.album-photo,.gallery-quote,.gift-card');
+    if(pair){
+      const siblings=[...pair.parentElement.children].filter(item=>!item.hidden);
+      el.style.setProperty('--reveal-delay',siblings.indexOf(pair)%2===1?'110ms':'0ms');
+    }
+    revealObserver.observe(el);
+  }
+  // Rerun each sequence only on page re-entry. Scrolling back never hides lines.
+  const pageObserver=new MutationObserver(records=>{
+    for(const {target:panel} of records){
+      if(!panel.hidden)continue;
+      for(const el of pageElements.get(panel)||[]){
+        el.classList.remove('is-revealed');
+        revealObserver.observe(el);
+      }
+    }
   });
+  for(const panel of pageElements.keys()){
+    if(panel)pageObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
+  }
   function revealVisible(){
-    revealElements.filter(element=>!element.classList.contains('is-revealed')).forEach(element=>{
-      const box=element.getBoundingClientRect();
-      if(box.bottom>0&&box.top<innerHeight-24)reveal(element);
-    });
+    for(const el of revealElements){
+      if(el.closest('[hidden],[inert]')||el.classList.contains('is-revealed'))continue;
+      const box=el.getBoundingClientRect();
+      if(box.bottom>0&&box.top<innerHeight-10)reveal(el);
+    }
   }
   function syncOpening(){
     if(!entrance||!entrance.hidden||invitationOpen)return;

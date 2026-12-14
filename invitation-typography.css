@@ -149,9 +149,8 @@ body.typography-custom .cover-names{line-height:1.5}
 
 /* Lưới ảnh và trình chiếu */
 #gallery .album-photo {
-  transition: opacity .65s ease var(--reveal-delay,0s), translate .85s cubic-bezier(.2,.7,.25,1) var(--reveal-delay,0s), box-shadow .35s ease;
+  transition: box-shadow .35s ease;
 }
-#gallery .album-photo.motion-reveal:not(.is-revealed):not(:focus-within) {translate:0 14px}
 #gallery .album-photo::after {transition: border-color .35s ease}
 #gallery .album-photo:active {box-shadow:0 1px 3px #47281d44}
 #gallery #album-start {
@@ -183,6 +182,7 @@ body.typography-custom .cover-names{line-height:1.5}
 @supports(height:100dvh) {
   #lightbox{--slide-height:calc(100dvh - var(--top-space) - var(--bottom-space) - var(--head) - var(--foot))}
 }
+#lightbox {overscroll-behavior:contain}
 #lightbox::backdrop {background:radial-gradient(ellipse at top,#452228fc,#1f1216fa 77%);backdrop-filter:none}
 #lightbox button {display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:none;color:inherit;transition:background .2s}
 #lightbox button:hover {background:#fff1df19}
@@ -192,7 +192,7 @@ body.typography-custom .cover-names{line-height:1.5}
 .slide-heading button {justify-self:end}
 .slide-count {font:400 13px/1.4 'Be Vietnam Pro',sans-serif;white-space:nowrap;color:#f2d5b5;font-variant-numeric:tabular-nums}
 .slide-signature {font:400 clamp(23px,6vw,32px)/1.4 'Great Vibes',serif;text-align:center;white-space:nowrap;min-width:0}
-#slide-stage {position:relative;isolation:isolate;aspect-ratio:2 / 3;width:100%;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;box-shadow:0 10px 32px #09020450}
+#slide-stage {position:relative;isolation:isolate;aspect-ratio:2 / 3;width:100%;overflow:hidden;touch-action:pinch-zoom;user-select:none;box-shadow:0 10px 32px #09020450}
 #slide-stage img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 .slide-controls {height:var(--foot);display:flex;gap:clamp(18px,7vw,42px);align-items:center;justify-content:center}
 #lightbox #slide-play {border:1px solid #dfbd97bf;color:#ffe5c5}
@@ -208,7 +208,7 @@ body.typography-custom .cover-names{line-height:1.5}
   #gallery .album-photo,#gallery .album-photo::after,#gallery #album-start {transition:none;translate:none!important}
 }
 
-/* Ten horizontal invitation pages, independently scrollable when needed. */
+/* Ten vertical pages. Longer sections scroll naturally before the next turn. */
 body.has-pages {
   --inv-height:100vh;
   height:var(--inv-height);
@@ -216,7 +216,7 @@ body.has-pages {
   overscroll-behavior:none;
 }
 @supports (height:100dvh){body.has-pages {--inv-height:100dvh}}
-.has-pages #museum {height:var(--inv-height);touch-action:pan-y pinch-zoom;isolation:isolate}
+.has-pages #museum {height:var(--inv-height);overscroll-behavior-x:none;touch-action:pan-y pinch-zoom;isolation:isolate}
 .wedding-page {
   position:absolute;inset:0;
   overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
@@ -241,7 +241,7 @@ body.has-pages {
 .has-pages #hero .hero-quote{margin-top:12px;line-height:1.5}
 .has-pages #hero .hero-english{margin-top:7px}
 .has-pages .scroll-cue {display:none}
-.has-pages #closing{height:100%;min-height:680px}
+.has-pages #closing{height:100%;min-height:680px;overflow:hidden}
 .has-pages .closing-shade{background:linear-gradient(180deg,transparent 15%,#2610151c 38%,#280b11ce 77%,#250c12ed)}
 .has-pages #closing>img{object-position:50% 32%}
 .has-pages footer{padding-bottom:28px}

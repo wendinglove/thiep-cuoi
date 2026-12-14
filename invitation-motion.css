@@ -41,14 +41,83 @@ body.motion-suspended .lotus-scene .lotus-stem,body.motion-suspended .lotus-scen
 @keyframes lotus-breeze-left{0%,100%{transform:rotate(3deg) translateY(-1px)}50%{transform:rotate(-3.5deg) translateY(2px)}}
 @keyframes pond-flow{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 
-/* Reveal once, preserving the existing rotated photo frames. */
-.motion-ready .motion-reveal{opacity:0;translate:0 23px;transition:opacity .85s ease,translate 1s cubic-bezier(.22,.61,.36,1);transition-delay:var(--reveal-delay,0ms)}
-.motion-ready .motion-reveal.is-revealed,.motion-ready .motion-reveal:focus-within{opacity:1;translate:0 0}
-.motion-ready .photo-slot{transition-duration:1.05s,1.2s}
-.motion-ready .photo-slot>img{transform:scale(1.055);transition:transform 1.8s cubic-bezier(.22,.61,.36,1),opacity .8s ease}
-.motion-ready .photo-slot.is-revealed>img{transform:scale(1)}
-.journey-stop.motion-reveal{translate:12px 14px}
-.journey-stop.motion-reveal.is-revealed{translate:0 0}
+/* The paper cover lifts as a single layer. */
+.wedding-page :is(.hero,.closing,.room-heading,.photo-slot) {
+  -webkit-user-select:none;
+  user-select:none;
+}
+.has-pages .entrance .door {transition:none}
+.has-pages .entrance.opening .door {transform:none}
+.has-pages .entrance.opening {
+  animation:lift-cover 1.12s cubic-bezier(.67,.02,.24,1) both;
+}
+.has-pages .entrance.opening .entrance-content {transform:translateY(-18px);transition:opacity .58s,transform .72s ease}
+@keyframes lift-cover {
+  0%,16% {transform:translateY(0)}
+  100% {transform:translateY(-101%)}
+}
+
+/* Keep the printed layout fixed. Motion is applied to each line or photo as a unit. */
+@media(prefers-reduced-motion:no-preference){
+  .entrance-content > :is(.cover-wedding,.couple-illustration,.cover-mini-date,.cover-names,.cover-date,.cover-party) {
+    animation:line-rise .82s cubic-bezier(.19,.72,.24,1) var(--cover-wait,0s) backwards;
+    --entry-offset:12px;
+  }
+  .entrance-content>.couple-illustration {--cover-wait:.08s}
+  .entrance-content>.cover-mini-date {--cover-wait:.15s}
+  .entrance-content>.cover-names {--cover-wait:.22s}
+  .entrance-content>:is(.cover-date,.cover-party) {--cover-wait:.31s}
+  .motion-ready .motion-reveal:not(.is-revealed):not(:focus-within) {opacity:0}
+  .motion-ready .motion-reveal.is-revealed:not(.hero-card,.closing-copy,.room-heading) {
+    animation:line-rise .86s cubic-bezier(.2,.64,.24,1) var(--reveal-delay,0ms) backwards;
+  }
+  .motion-ready :is(.room-heading,.hero-card,.closing-copy).is-revealed > :not(h1),
+  .motion-ready .hero-card.is-revealed h1 > * {
+    animation:line-rise 1s cubic-bezier(.18,.72,.24,1) var(--line-wait,0ms) backwards;
+  }
+  .motion-ready .room-heading>h2 {--line-wait:.10s}
+  .motion-ready .room-heading>.script-title {--line-wait:.21s}
+  .motion-ready :is(.room-intro,.date-copy) {--reveal-delay:.31s}
+  .motion-ready :is(.audio-card,.calendar-card,.rsvp-form,#album-start) {--reveal-delay:.37s}
+  .motion-ready .hero-card>.eyebrow {--line-wait:.10s}
+  .motion-ready .hero-card [data-groom] {--line-wait:.23s}
+  .motion-ready .hero-card h1>i {--line-wait:.39s}
+  .motion-ready .hero-card [data-bride] {--line-wait:.52s}
+  .motion-ready .hero-quote {--line-wait:.71s}
+  .motion-ready .hero-english {--line-wait:.84s}
+  .motion-ready .closing-copy>h2 {--line-wait:.14s}
+  .motion-ready .closing-copy>[data-couple] {--line-wait:.29s}
+  .motion-ready .closing-copy>.closing-thanks {--line-wait:.42s}
+  .motion-ready .closing-copy>:is(svg,div,button) {--line-wait:.57s}
+  .motion-ready .photo-slot.is-revealed:is(.album-photo,.portrait-image) {
+    animation:print-in 1.12s cubic-bezier(.19,.75,.25,1) var(--reveal-delay,0ms) backwards;
+  }
+  .motion-ready .photo-slot.has-image.is-revealed>img {
+    animation:photo-settle 1.65s cubic-bezier(.2,.62,.23,1) var(--reveal-delay,0ms) backwards;
+  }
+  .motion-ready .wedding-page:not([inert]) :is(.hero,.closing).motion-active>img{
+    animation:portrait-settle 7s cubic-bezier(.18,.55,.19,1) backwards;
+    transform-origin:50% 33%;
+  }
+  .motion-ready #slide-stage img {background:#241519}
+  .motion-ready .slide-signature {animation:line-rise .85s .09s backwards}
+  .motion-ready .motion-reveal:focus-within {animation:none!important;opacity:1}
+  .motion-ready .motion-reveal:is(.hero-card,.closing-copy):focus-within > * {animation:none!important}
+}
+@keyframes line-rise {
+  0% {opacity:0;translate:0 var(--entry-offset,16px)}
+  100% {opacity:1;translate:0 0}
+}
+@keyframes print-in {
+  0% {opacity:0;translate:0 var(--entry-offset,16px);scale:.986}
+  100% {opacity:1;translate:0 0;scale:1}
+}
+@keyframes photo-settle {from{scale:1.032}to{scale:1}}
+@keyframes portrait-settle {from{scale:1.045}to{scale:1}}
+@media(prefers-reduced-motion:reduce){
+  .has-pages .entrance.opening {animation:none}
+  .motion-ready .motion-reveal{opacity:1;translate:none;animation:none}
+}
 .journey-dot{transition:background .6s,color .6s,box-shadow .8s,border-color .6s}
 .journey-stop.in-view .journey-dot{box-shadow:0 0 0 6px #eac3c62b,0 0 0 12px #ead5bd16}
 .date-room .day-heart{animation:date-heartbeat 3.2s ease-in-out infinite;animation-play-state:paused}
@@ -59,6 +128,6 @@ body.motion-suspended .day-heart{animation-play-state:paused}
 @keyframes date-heartbeat{0%,70%,100%{transform:translateX(-50%) scale(1)}82%{transform:translateX(-50%) scale(1.28)}92%{transform:translateX(-50%) scale(1.08)}}
 @keyframes photo-lightbox-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes photo-backdrop-in{from{opacity:0}to{opacity:1}}
-@media(hover:hover) and (pointer:fine){.motion-ready .photo-slot.has-image:hover>img{transform:scale(1.04)}}
-@media(max-width:500px){.lotus-stem--right{width:113px;height:154px;right:-27px;opacity:.6}.lotus-stem--left{width:73px;height:100px;left:-26px;opacity:.27}.pond-water{height:74px;opacity:.58}.entrance .lotus-stem--left,.hero .lotus-stem--left,.closing .lotus-stem--left{left:-17px;width:126px;height:172px;opacity:.65}.entrance .lotus-stem--right,.hero .lotus-stem--right,.closing .lotus-stem--right{right:-20px;width:116px;height:158px;opacity:.65}.entrance .pond-water,.hero .pond-water,.closing .pond-water{height:91px}.motion-ready .motion-reveal{translate:0 17px}}
-@media(prefers-reduced-motion:reduce){.lotus-scene .lotus-stem,.lotus-scene .water-ribbon,.day-heart,.lightbox[open],.lightbox[open]::backdrop{animation:none!important}.motion-ready .motion-reveal,.motion-ready .journey-stop.motion-reveal{opacity:1;translate:none;transition:none}.motion-ready .photo-slot>img{transform:none;transition:none}}
+@media(hover:hover) and (pointer:fine){.motion-ready .photo-slot.has-image:hover>img{transform:scale(1.015)}}
+@media(max-width:500px){.lotus-stem--right{width:113px;height:154px;right:-27px;opacity:.6}.lotus-stem--left{width:73px;height:100px;left:-26px;opacity:.27}.pond-water{height:74px;opacity:.58}.entrance .lotus-stem--left,.hero .lotus-stem--left,.closing .lotus-stem--left{left:-17px;width:126px;height:172px;opacity:.65}.entrance .lotus-stem--right,.hero .lotus-stem--right,.closing .lotus-stem--right{right:-20px;width:116px;height:158px;opacity:.65}.entrance .pond-water,.hero .pond-water,.closing .pond-water{height:91px}}
+@media(prefers-reduced-motion:reduce){.lotus-scene .lotus-stem,.lotus-scene .water-ribbon,.day-heart,.lightbox[open],.lightbox[open]::backdrop{animation:none!important}.motion-ready .photo-slot>img{transform:none;transition:none}}
