@@ -21,6 +21,25 @@
   <script defer src="./rsvp-google.js?v=compat-1"></script>
   <script defer src="./invitation.js?v=wishes-3254f4f"></script>
   <script defer src="./invitation-motion.js?v=lien-mach-1412-1"></script>
+  <style>
+    #quick-bar { display: none !important; }
+    #wish-float {
+      top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+      bottom: auto !important;
+      max-height: 30vh;
+      overflow: auto;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 540px) {
+      #wish-float {
+        left: auto !important;
+        right: 12px;
+        transform: none !important;
+        width: min(345px, calc(100vw - 98px)) !important;
+        box-sizing: border-box;
+      }
+    }
+  </style>
 </head>
 <body class="is-closed">
   <button class="lang-toggle" id="lang-toggle" type="button" aria-label="切换到中文">中文</button>
