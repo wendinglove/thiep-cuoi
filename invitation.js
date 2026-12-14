@@ -670,7 +670,7 @@
       if(!book.querySelector('#private-wish-manager')){
         const card=document.createElement('div');card.className='guestbook-empty';
         const text=document.createElement('p');text.textContent='Danh sách phản hồi chỉ được xem trong Google Sheets bởi tài khoản có quyền.';
-        const link=document.createElement('a');link.id='private-wish-manager';link.href='https://docs.google.com/spreadsheets/d/1rU30d1yL23KApbk9wefSgbN1Y-a1a772KuaLh6KVcj0/edit';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Mở trang quản lý lời chúc và xác nhận ↗';link.style.cssText='display:inline-block;margin-top:12px;text-decoration:underline;font-weight:600';card.append(text,link);book.replaceChildren(card);
+        const link=document.createElement('a');link.id='private-wish-manager';link.href='https://drive.google.com/drive/u/0/search?q=Thi%E1%BB%87p%20c%C6%B0%E1%BB%9Bi%20%E2%80%93%20X%C3%A1c%20nh%E1%BA%ADn%20tham%20d%E1%BB%B1%20v%C3%A0%20l%E1%BB%9Di%20ch%C3%BAc';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Mở Google Drive để xem bảng phản hồi ↗';link.style.cssText='display:inline-block;margin-top:12px;text-decoration:underline;font-weight:600';card.append(text,link);book.replaceChildren(card);
       }
     }
     if(!(wishesApi&&wishesApi.configured)){
