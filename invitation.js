@@ -657,22 +657,54 @@
   $('#rsvp-name').addEventListener('input',updateQuickName);$('#quick-name').addEventListener('click',()=>{scrollToSection('rsvp');setTimeout(()=>$('#rsvp-name').focus({preventScroll:true}),350);});
   const wc=(vi,zh)=>I18N?.lang==='zh'?zh:vi;
   const bubble=document.createElement('aside');bubble.id='wish-float';
-  bubble.style.cssText='position:fixed;bottom:calc(94px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(345px,88vw);box-sizing:border-box;background:rgba(255,252,248,.96);border:1px solid #ecd5cc;border-radius:19px;padding:13px 39px 13px 16px;box-shadow:0 6px 25px #46252124;z-index:120;display:none;text-align:left;color:#482e32;font:14px/1.45 system-ui;overflow-wrap:anywhere';
-  bubble.innerHTML='<button type="button" style="position:absolute;right:4px;top:3px;border:none;background:none;color:#85545a;font-size:21px;width:34px;height:34px;cursor:pointer">×</button><div style="color:#943953;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div style="margin-top:4px;max-height:5.8em;overflow:auto;white-space:pre-wrap"></div>';
-  document.body.append(bubble);
-  let messages=[],cursor=0,muted=false,reading=false,serial=0,hideTimer;
-  function dismiss(){bubble.style.display='none';clearTimeout(hideTimer)}
-  bubble.firstChild.onclick=()=>{muted=true;dismiss()};
-  document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,select'))dismiss()});
+  const wishStyle=document.createElement('style');
+  wishStyle.textContent=`
+    #wish-float{position:fixed;z-index:120;left:50%;transform:translateX(-50%);width:314px;max-width:calc(100vw - 98px);background:rgba(255,252,248,.97);border:1px solid #ebd4cf;border-radius:17px;box-shadow:0 5px 22px #46252120;color:#482e32;font:14px/1.4 system-ui;display:none}
+    #wish-float button,#wish-reader button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;letter-spacing:normal;text-transform:none}
+    #wish-float .wish-open{display:block;width:100%;text-align:left;padding:9px 40px 10px 14px;box-sizing:border-box;border-radius:17px}
+    #wish-float .wish-head{display:flex;align-items:center;gap:6px;color:#913e57;font-size:13px}
+    #wish-float strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #wish-float small{white-space:nowrap;font-size:11px;color:#765e60}
+    #wish-float .wish-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;margin-top:2px;overflow-wrap:anywhere}
+    #wish-float .wish-hide{position:absolute;right:0;top:0;width:40px;height:42px;color:#864d59;font-size:21px}
+    #wish-reader{box-sizing:border-box;width:min(360px,90vw);max-height:75vh;margin:auto;padding:22px;background:#fffcf8;border:1px solid #ebd4cf;border-radius:22px;font:16px/1.55 system-ui;color:#482e32;text-align:left;overflow-wrap:anywhere}
+    #wish-reader::backdrop{background:#32182465}
+    #wish-reader strong{color:#913e57}
+    #wish-reader p{max-height:42vh;overflow:auto;white-space:pre-wrap;margin:14px 0;overscroll-behavior:contain;font:inherit;color:inherit}
+    #wish-reader button{display:block;width:100%;padding:10px;border-radius:24px;background:#963f5a;color:white}
+  `;
+  document.head.append(wishStyle);
+  bubble.innerHTML='<button type="button" class="wish-open" aria-haspopup="dialog"><span class="wish-head"><strong></strong><small></small></span><span class="wish-preview"></span></button><button type="button" class="wish-hide">×</button>';
+  const wishReader=document.createElement('dialog');wishReader.id='wish-reader';wishReader.setAttribute('aria-labelledby','wish-author');
+  wishReader.innerHTML='<strong id="wish-author"></strong><p tabindex="0"></p><button type="button"></button>';
+  document.body.append(bubble,wishReader);
+  const wishOpen=bubble.firstChild,wishHide=bubble.lastChild,seenWishes=new Set();
+  let messages=[],currentWish=null,muted=false,reading=false,serial=0,hideTimer,nextWishAt=0;
+  const wishKey=w=>JSON.stringify([w.createdAt,w.name,w.message]);
+  function dismiss(){bubble.style.display='none';clearTimeout(hideTimer);currentWish=null;nextWishAt=Date.now()+4500}
+  wishHide.onclick=()=>{muted=true;dismiss()};
+  wishOpen.onclick=()=>{
+    if(!currentWish)return;
+    wishReader.firstChild.textContent='♡ '+currentWish.name;
+    wishReader.children[1].textContent=currentWish.message;
+    wishReader.lastChild.textContent=wc('Đóng','关闭');
+    dismiss();wishReader.showModal();wishReader.children[1].scrollTop=0;
+  };
+  wishReader.lastChild.onclick=()=>wishReader.close();
+  wishReader.onclose=()=>{nextWishAt=Date.now()+4500};
+  document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,select')&&currentWish)dismiss()});
   function showNext(){
-    if(!opened||!messages.length||muted||document.hidden||document.querySelector('dialog[open],input:focus,textarea:focus,select:focus')||busy)return;
-    const w=messages[cursor++%messages.length];const secs=Math.max(0,(Date.now()-w.createdAt)/1000);
+    if(currentWish||Date.now()<nextWishAt||!opened||!messages.length||muted||document.hidden||document.querySelector('dialog[open],input:focus,textarea:focus,select:focus')||busy)return;
+    const w=currentWish=messages.shift();seenWishes.add(wishKey(w));
+    const secs=Math.max(0,(Date.now()-w.createdAt)/1000);
     const unit=secs<3600?'minute':secs<86400?'hour':'day';
     const age=secs<60?wc('Vừa xong','刚刚'):new Intl.RelativeTimeFormat(locale()).format(-Math.floor(secs/({minute:60,hour:3600,day:86400}[unit])),unit);
-    bubble.firstChild.setAttribute('aria-label',wc('Ẩn lời chúc','隐藏祝福'));
-    bubble.children[1].textContent='♡ '+w.name+' · '+age;bubble.lastChild.textContent=w.message;bubble.lastChild.scrollTop=0;
-    bubble.style.display='block';if(!reduced.matches)bubble.animate([{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:400});
-    clearTimeout(hideTimer);hideTimer=setTimeout(dismiss,8000);
+    wishHide.setAttribute('aria-label',wc('Ẩn lời chúc trong phiên này','本次隐藏祝福'));
+    wishOpen.title=wc('Chạm để đọc toàn bộ lời chúc','点击查看完整祝福');
+    wishOpen.firstChild.firstChild.textContent='♡ '+w.name;wishOpen.firstChild.lastChild.textContent=age;
+    wishOpen.lastChild.textContent=w.message;bubble.style.display='block';
+    if(!reduced.matches)bubble.animate([{opacity:0,translate:'0 -6px'},{opacity:1,translate:'0 0'}],{duration:300});
+    hideTimer=setTimeout(dismiss,8000);
   }
   function getWishes(){
     if(reading||muted||!opened||document.hidden||!wishesApi?.configured)return;
@@ -681,11 +713,16 @@
     function finish(){clearTimeout(timer);tag.remove();delete window[cb];reading=false}
     const timer=setTimeout(finish,15000);tag.onerror=finish;
     window[cb]=body=>{finish();if(!body?.ok||!Array.isArray(body.items))return;
-      const first=messages[0]?.createdAt;messages=body.items.filter(w=>w&&typeof w.name==='string'&&typeof w.message==='string'&&Number.isFinite(w.createdAt));
-      if(!messages.length)dismiss();else if(first!==messages[0].createdAt){cursor=0;showNext()}
-    };tag.src=url.href;document.head.append(tag);
+      if(muted)return;
+      const available=new Map();
+      for(const w of body.items){
+        if(!w||typeof w.name!=='string'||typeof w.message!=='string'||!w.message.trim()||!Number.isFinite(w.createdAt))continue;
+        const key=wishKey(w);if(!seenWishes.has(key))available.set(key,w);
+      }
+      messages=messages.filter(w=>available.delete(wishKey(w)));
+      messages.push(...available.values());showNext();    };tag.src=url.href;document.head.append(tag);
   }
-  function startWishes(){setTimeout(getWishes,1300);setInterval(getWishes,45000);setInterval(()=>{if(bubble.style.display==='none')showNext()},11000)}
+  function startWishes(){setTimeout(getWishes,1300);setInterval(getWishes,45000);setInterval(showNext,1000)}
   function chooseAudience(name){return new Promise(resolve=>{
     const dialog=document.createElement('dialog');dialog.style.cssText='margin:auto;padding:24px;border:0;border-radius:22px;width:min(355px,90vw);box-sizing:border-box;color:#482e32;background:#fffaf5;text-align:center;box-shadow:0 12px 48px #34232240;font:15px/1.5 system-ui';
     const txt=document.createElement('p');txt.style.cssText='margin:0 0 16px;overflow-wrap:anywhere';txt.textContent=wc('Hiện tên “'+name+'” và lời chúc cho mọi người trên thiệp? Lựa chọn tham dự luôn được giữ riêng.','是否在请柬上公开显示“'+name+'”和祝福？出席选择始终保密。');dialog.append(txt);
