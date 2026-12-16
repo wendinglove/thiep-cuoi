@@ -34,16 +34,18 @@ jobs:
           JAVA
           java -Djava.awt.headless=true "$RUNNER_TEMP/Card.java"
           test $(stat -c %s thien-thu.jpg) -gt 12000
-          sed -e 's|assets/thien-thu-preview.png|thien-thu.jpg|g' \
+          sed -e 's|Hữu Thiện – Nguyễn Thu|Hữu Thiện – Thị Thu|g' \
+              -e 's|assets/thien-thu-preview.png|thien-thu.jpg|g' \
               -e 's|content="image/png"|content="image/jpeg"|g' \
               -e '/property="og:url"/c\  <meta property="og:url" content="https://wendinglove.github.io/thiep-cuoi/thien-thu.html">' \
               -e '/name="description"/c\  <meta name="description" content="Trân trọng mời bạn đến chung vui cùng chúng mình · 27–28.12.2026">' \
-              -e 's|<title>.*</title>|<title>Hữu Thiện – Nguyễn Thu</title>|' \
+              -e 's|<title>.*</title>|<title>Hữu Thiện – Thị Thu</title>|' \
               index.html > thien-thu.html
           grep -Fq 'property="og:image" content="https://wendinglove.github.io/thiep-cuoi/thien-thu.jpg"' thien-thu.html
+          sed 's|/thiep-cuoi/thien-thu.html|/thiep-cuoi/huu-thien-thi-thu.html|g' thien-thu.html > huu-thien-thi-thu.html
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets/thien-thu-preview.png thien-thu.jpg thien-thu.html
+          git add assets/thien-thu-preview.png thien-thu.jpg thien-thu.html huu-thien-thi-thu.html
           if ! git diff --cached --quiet; then
             git commit -m 'Render invitation cover for social sharing'
             git push origin HEAD:main
