@@ -43,18 +43,19 @@ jobs:
           JAVA
           java -Djava.awt.headless=true "$RUNNER_TEMP/Card.java"
           test $(stat -c %s thien-thu.jpg) -gt 12000
-          sed -e 's|Hữu Thiện – Nguyễn Thu|Hữu Thiện – Thị Thu|g' \
+          sed -e 's|https://wendinglove.github.io/thiep-cuoi/|https://wedding.nguyenthienit.site/|g' \
+              -e 's|Hữu Thiện – Nguyễn Thu|Hữu Thiện – Thị Thu|g' \
               -e 's|assets/thien-thu-preview.png|thien-thu.jpg|g' \
               -e 's|content="image/png"|content="image/jpeg"|g' \
-              -e '/property="og:url"/c\  <meta property="og:url" content="https://wendinglove.github.io/thiep-cuoi/thien-thu.html">' \
+              -e '/property="og:url"/c\  <meta property="og:url" content="https://wedding.nguyenthienit.site/thien-thu.html">' \
               -e '/name="description"/c\  <meta name="description" content="Trân trọng mời bạn đến chung vui cùng chúng mình · 27–28.12.2026">' \
               -e 's|<title>.*</title>|<title>Hữu Thiện – Thị Thu</title>|' \
               index.html > thien-thu.html
-          grep -Fq 'property="og:image" content="https://wendinglove.github.io/thiep-cuoi/thien-thu.jpg"' thien-thu.html
-          sed 's|/thiep-cuoi/thien-thu.html|/thiep-cuoi/huu-thien-thi-thu.html|g' thien-thu.html > huu-thien-thi-thu.html
+          grep -Fq 'property="og:image" content="https://wedding.nguyenthienit.site/thien-thu.jpg"' thien-thu.html
+          sed 's|/thien-thu.html|/huu-thien-thi-thu.html|g' thien-thu.html > huu-thien-thi-thu.html
           node <<'NODE'
           const fs = require('node:fs');
-          const image='https://wendinglove.github.io/thiep-cuoi/wechat.jpg', url='https://wendinglove.github.io/thiep-cuoi/wechat.html';
+          const image='https://wedding.nguyenthienit.site/wechat.jpg', url='https://wedding.nguyenthienit.site/wechat.html';
           const desc='诚邀您参加我们的婚礼，共享幸福时刻。2026年12月27日至28日';
           let html=fs.readFileSync('thien-thu.html','utf8')
             .replace('<html lang="vi">','<html lang="zh-CN">')
