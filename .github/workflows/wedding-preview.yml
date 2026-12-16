@@ -1,0 +1,28 @@
+name: Wedding link preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wedding-preview.yml', 'assets/photos/anh-4.jpg']
+permissions:
+  contents: write
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render the invitation hero as a 16:9 share card
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/card"
+          cp assets/photos/anh-4.jpg "$RUNNER_TEMP/card/hero.jpg"
+          echo '<!doctype html><style>body{margin:0}img{width:1200px;height:675px;object-fit:cover;object-position:50% 30%;display:block}</style><img src="hero.jpg">' > "$RUNNER_TEMP/card/index.html"
+          google-chrome --headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=1200,675 --screenshot="$PWD/assets/thien-thu-preview.png" "file://$RUNNER_TEMP/card/index.html"
+          test $(stat -c %s assets/thien-thu-preview.png) -gt 100000
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/thien-thu-preview.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Render invitation cover for social sharing'
+            git push origin HEAD:main
+          fi
