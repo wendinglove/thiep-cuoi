@@ -19,8 +19,20 @@ jobs:
           echo '<!doctype html><style>body{margin:0}img{width:1200px;height:675px;object-fit:cover;object-position:50% 30%;display:block}</style><img src="hero.jpg">' > "$RUNNER_TEMP/card/index.html"
           google-chrome --headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=1200,675 --screenshot="$PWD/assets/thien-thu-preview.png" "file://$RUNNER_TEMP/card/index.html"
           test $(stat -c %s assets/thien-thu-preview.png) -gt 100000
-          if command -v magick >/dev/null; then encoder=magick; else encoder=convert; fi
-          "$encoder" assets/thien-thu-preview.png -strip -colorspace sRGB -sampling-factor 4:2:0 -quality 85 -interlace none thien-thu.jpg
+          cat > "$RUNNER_TEMP/Card.java" <<'JAVA'
+          import javax.imageio.ImageIO;
+          import java.awt.image.BufferedImage;
+          import java.io.File;
+          class Card {
+            public static void main(String[] args) throws Exception {
+              BufferedImage input=ImageIO.read(new File("assets/thien-thu-preview.png"));
+              BufferedImage rgb=new BufferedImage(1200,675,BufferedImage.TYPE_INT_RGB);
+              rgb.createGraphics().drawImage(input,0,0,null);
+              ImageIO.write(rgb,"jpg",new File("thien-thu.jpg"));
+            }
+          }
+          JAVA
+          java -Djava.awt.headless=true "$RUNNER_TEMP/Card.java"
           test $(stat -c %s thien-thu.jpg) -gt 12000
           sed -e 's|assets/thien-thu-preview.png|thien-thu.jpg|g' \
               -e 's|content="image/png"|content="image/jpeg"|g' \
