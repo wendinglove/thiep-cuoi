@@ -29,6 +29,15 @@ jobs:
               BufferedImage rgb=new BufferedImage(1200,675,BufferedImage.TYPE_INT_RGB);
               rgb.createGraphics().drawImage(input,0,0,null);
               ImageIO.write(rgb,"jpg",new File("thien-thu.jpg"));
+              BufferedImage hero=ImageIO.read(new File("assets/photos/anh-4.jpg"));
+              int side=Math.min(hero.getWidth(),hero.getHeight());
+              int y=(hero.getHeight()-side)/4;
+              BufferedImage thumb=new BufferedImage(480,480,BufferedImage.TYPE_INT_RGB);
+              java.awt.Graphics2D g=thumb.createGraphics();
+              g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+              g.drawImage(hero,0,0,480,480,0,y,side,y+side,null);
+              g.dispose();
+              ImageIO.write(thumb,"jpg",new File("wechat.jpg"));
             }
           }
           JAVA
@@ -43,6 +52,23 @@ jobs:
               index.html > thien-thu.html
           grep -Fq 'property="og:image" content="https://wendinglove.github.io/thiep-cuoi/thien-thu.jpg"' thien-thu.html
           sed 's|/thiep-cuoi/thien-thu.html|/thiep-cuoi/huu-thien-thi-thu.html|g' thien-thu.html > huu-thien-thi-thu.html
+          node <<'NODE'
+          const fs = require('node:fs');
+          const image='https://wendinglove.github.io/thiep-cuoi/wechat.jpg', url='https://wendinglove.github.io/thiep-cuoi/wechat.html';
+          const desc='诚邀您参加我们的婚礼，共享幸福时刻。2026年12月27日至28日';
+          let html=fs.readFileSync('thien-thu.html','utf8')
+            .replace('<html lang="vi">','<html lang="zh-CN">')
+            .replaceAll('thien-thu.jpg','wechat.jpg').replaceAll('thien-thu.html','wechat.html')
+            .replace('vi_VN','zh_CN').replace('summary_large_image','summary')
+            .replace(/(og:image:(?:width|height)" content=")[0-9]+/g,(_,prefix)=>prefix+"480")
+            .replace(/(description" content=")[^"]+/g,'$1'+desc)
+            .replace('<title>', '<title>婚礼请柬 · ')
+            .replace('</head>', '<link rel="canonical" href="'+url+'"><link rel="apple-touch-icon" href="'+image+'"><meta itemprop="image" content="'+image+'"><meta name="image" content="'+image+'"><style>.editor-only,#editor,.guestbook-heading,#guestbook{display:none!important}</style><script>const wxInviteURL=new URL(location.href);wxInviteURL.searchParams.set("view","invite");if(!wxInviteURL.searchParams.has("lang"))wxInviteURL.searchParams.set("lang","zh");history.replaceState(null,"",wxInviteURL.href);</script></head>')
+            .replace('<body class="is-closed">','<body class="is-closed guest-view"><img alt="" aria-hidden="true" width="480" height="480" src="'+image+'" style="position:fixed;left:-500px;top:0;pointer-events:none">');
+          if(!html.includes('og:image:width" content="480"')||!html.includes('is-closed guest-view')||!html.includes('og:image" content="'+image+'"'))throw Error('Check preview fields');
+          fs.writeFileSync('wechat.html',html);
+          NODE
+          git add wechat.html wechat.jpg
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add assets/thien-thu-preview.png thien-thu.jpg thien-thu.html huu-thien-thi-thu.html
