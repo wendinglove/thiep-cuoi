@@ -2,7 +2,7 @@ name: Wedding link preview
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/wedding-preview.yml', 'assets/photos/anh-4.jpg']
+    paths: ['.github/workflows/wedding-preview.yml', 'assets/photos/anh-4.jpg', 'index.html']
 permissions:
   contents: write
 jobs:
@@ -19,9 +19,19 @@ jobs:
           echo '<!doctype html><style>body{margin:0}img{width:1200px;height:675px;object-fit:cover;object-position:50% 30%;display:block}</style><img src="hero.jpg">' > "$RUNNER_TEMP/card/index.html"
           google-chrome --headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=1200,675 --screenshot="$PWD/assets/thien-thu-preview.png" "file://$RUNNER_TEMP/card/index.html"
           test $(stat -c %s assets/thien-thu-preview.png) -gt 100000
+          if command -v magick >/dev/null; then encoder=magick; else encoder=convert; fi
+          "$encoder" assets/thien-thu-preview.png -strip -colorspace sRGB -sampling-factor 4:2:0 -quality 85 -interlace none thien-thu.jpg
+          test $(stat -c %s thien-thu.jpg) -gt 12000
+          sed -e 's|assets/thien-thu-preview.png|thien-thu.jpg|g' \
+              -e 's|content="image/png"|content="image/jpeg"|g' \
+              -e '/property="og:url"/c\  <meta property="og:url" content="https://wendinglove.github.io/thiep-cuoi/thien-thu.html">' \
+              -e '/name="description"/c\  <meta name="description" content="Trân trọng mời bạn đến chung vui cùng chúng mình · 27–28.12.2026">' \
+              -e 's|<title>.*</title>|<title>Hữu Thiện – Nguyễn Thu</title>|' \
+              index.html > thien-thu.html
+          grep -Fq 'property="og:image" content="https://wendinglove.github.io/thiep-cuoi/thien-thu.jpg"' thien-thu.html
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets/thien-thu-preview.png
+          git add assets/thien-thu-preview.png thien-thu.jpg thien-thu.html
           if ! git diff --cached --quiet; then
             git commit -m 'Render invitation cover for social sharing'
             git push origin HEAD:main
